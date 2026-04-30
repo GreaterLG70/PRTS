@@ -52,7 +52,7 @@ class MainWindow(QMainWindow):
                 self.config.write(f)
 
     def init_ui(self):
-        self.setWindowTitle("PRTS 系统工具箱")
+        self.setWindowTitle("PRTS")
 
         # 设置窗口图标
         icon_path = resource_path("prtscl.ico")
@@ -232,7 +232,7 @@ class MainWindow(QMainWindow):
 
         card_layout.addLayout(bottom_layout)
 
-        server_label = QLabel("服务器: survoid.top:8765")
+        server_label = QLabel("survoid.top")
         server_label.setFont(QFont("微软雅黑", 8))
         server_label.setStyleSheet("color: #95a5a6;")
         server_label.setAlignment(Qt.AlignCenter)

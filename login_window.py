@@ -128,13 +128,13 @@ class LoginWindow(QWidget):
         card_layout.setSpacing(15)
         card_layout.setContentsMargins(30, 30, 30, 30)
 
-        title = QLabel("🔧 PRTS")
+        title = QLabel("PRTS")
         title.setFont(QFont("微软雅黑", 22, QFont.Bold))
         title.setAlignment(Qt.AlignCenter)
         title.setStyleSheet("color: #2c3e50;")
         card_layout.addWidget(title)
 
-        subtitle = QLabel("系统工具箱")
+        subtitle = QLabel("我会一直看着你")
         subtitle.setFont(QFont("微软雅黑", 12))
         subtitle.setAlignment(Qt.AlignCenter)
         subtitle.setStyleSheet("color: #7f8c8d;")

@@ -36,7 +36,7 @@ class PRTSApp:
         self.bound_client_id = bound_client_id
 
         self.root = ttk.Window(themename="minty")
-        self.root.title("PRTS 系统工具箱")
+        self.root.title("PRTS")
         self.root.geometry("550x600")
         self.root.resizable(False, False)
 
@@ -97,7 +97,7 @@ class PRTSApp:
         self.card = ttk.Frame(self.root, bootstyle="light", padding=25)
         self.card.place(relx=0.5, rely=0.5, anchor="center", width=500, height=550)
 
-        title = ttk.Label(self.card, text="PRTS 系统工具箱", font=("微软雅黑", 22, "bold"), bootstyle="inverse-primary")
+        title = ttk.Label(self.card, text="PRTS", font=("微软雅黑", 22, "bold"), bootstyle="inverse-primary")
         title.pack(pady=(0, 5))
 
         info_frame = ttk.Frame(self.card)
