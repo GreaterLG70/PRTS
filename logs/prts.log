@@ -1,0 +1,145 @@
+2026-06-18 00:09:29,382 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 00:09:36,487 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 00:09:37,007 - websocket - INFO - Websocket connected
+2026-06-18 00:09:37,007 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 00:09:46,262 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 00:09:46,262 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 00:16:47,061 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 00:16:49,432 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 00:16:49,834 - websocket - INFO - Websocket connected
+2026-06-18 00:16:49,834 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 00:46:01,073 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 00:46:01,074 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 00:46:14,592 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 00:46:15,625 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 00:46:16,011 - websocket - INFO - Websocket connected
+2026-06-18 00:46:16,012 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 00:49:23,653 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 00:49:23,654 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 00:55:34,807 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 00:55:50,970 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 00:55:52,011 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 00:55:52,302 - websocket - INFO - Websocket connected
+2026-06-18 00:55:52,303 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 01:25:08,780 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 01:25:08,781 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 01:25:13,888 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 01:25:14,717 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 01:25:15,021 - websocket - INFO - Websocket connected
+2026-06-18 01:25:15,021 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 01:28:51,122 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 01:28:51,122 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 01:28:54,997 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 01:28:55,877 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 01:28:56,193 - websocket - INFO - Websocket connected
+2026-06-18 01:28:56,194 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:05:45,106 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:05:50,151 - websocket - INFO - Websocket connected
+2026-06-18 02:05:50,151 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:05:51,021 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:05:51,021 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:05:56,972 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:05:58,271 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:05:58,560 - websocket - INFO - Websocket connected
+2026-06-18 02:05:58,561 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:09:34,511 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:09:34,512 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:09:48,234 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:09:49,072 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:09:49,408 - websocket - INFO - Websocket connected
+2026-06-18 02:09:49,408 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:13:56,850 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:13:56,850 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:14:06,314 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:14:07,278 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:14:07,572 - websocket - INFO - Websocket connected
+2026-06-18 02:14:07,572 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:16:49,541 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:16:49,541 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:17:01,542 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:17:02,471 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:17:02,764 - websocket - INFO - Websocket connected
+2026-06-18 02:17:02,764 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:20:00,641 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:20:00,642 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:20:07,318 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:20:08,209 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:20:08,500 - websocket - INFO - Websocket connected
+2026-06-18 02:20:08,500 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:24:54,090 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:24:54,090 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:25:04,623 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:25:05,490 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:25:05,806 - websocket - INFO - Websocket connected
+2026-06-18 02:25:05,806 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:27:18,660 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:27:23,700 - websocket - INFO - Websocket connected
+2026-06-18 02:27:23,700 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:27:47,238 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:27:52,277 - websocket - INFO - Websocket connected
+2026-06-18 02:27:52,277 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:27:53,106 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:27:53,106 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:27:56,863 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:27:57,932 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:27:58,231 - websocket - INFO - Websocket connected
+2026-06-18 02:27:58,232 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:30:14,351 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:30:14,351 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:31:00,005 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:31:00,984 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:31:01,282 - websocket - INFO - Websocket connected
+2026-06-18 02:31:01,282 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:40:43,887 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:40:48,924 - websocket - INFO - Websocket connected
+2026-06-18 02:40:48,925 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:43:33,517 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:43:33,517 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:44:17,307 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:44:18,198 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:44:18,489 - websocket - INFO - Websocket connected
+2026-06-18 02:44:18,489 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:47:43,551 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:47:48,601 - websocket - INFO - Websocket connected
+2026-06-18 02:47:48,602 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:49:43,408 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:49:48,455 - websocket - INFO - Websocket connected
+2026-06-18 02:49:48,455 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 02:52:55,885 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 02:52:55,885 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 02:54:24,619 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 02:54:25,264 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 02:54:25,591 - websocket - INFO - Websocket connected
+2026-06-18 02:54:25,592 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 14:18:52,364 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 14:18:53,235 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 14:19:00,883 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 14:19:01,857 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 14:19:02,223 - websocket - INFO - Websocket connected
+2026-06-18 14:19:02,223 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 14:19:24,864 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 14:19:24,864 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 14:19:26,364 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 14:19:28,562 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 14:19:28,881 - websocket - INFO - Websocket connected
+2026-06-18 14:19:28,882 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 14:19:33,123 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 14:19:33,123 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-18 14:19:42,059 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 14:19:43,042 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 14:19:43,362 - websocket - INFO - Websocket connected
+2026-06-18 14:19:43,362 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 14:21:34,512 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-18 14:21:36,534 - PRTS - INFO - 用户 admin 登录成功
+2026-06-18 14:21:36,844 - websocket - INFO - Websocket connected
+2026-06-18 14:21:36,845 - PRTS - INFO - WebSocket 连接成功
+2026-06-18 14:21:49,669 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-18 14:21:49,669 - PRTS - INFO - WebSocket 客户端已停止
+2026-06-19 04:04:59,818 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-19 04:05:04,283 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-19 04:05:10,502 - PRTS - INFO - 登录窗口连接服务器成功
+2026-06-19 04:05:11,602 - PRTS - INFO - 用户 admin 登录成功
+2026-06-19 04:05:11,920 - websocket - INFO - Websocket connected
+2026-06-19 04:05:11,920 - PRTS - INFO - WebSocket 连接成功
+2026-06-19 04:05:50,314 - PRTS - WARNING - WebSocket 连接关闭，5秒后重连...
+2026-06-19 04:05:50,315 - PRTS - INFO - WebSocket 客户端已停止
