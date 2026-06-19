@@ -1,5 +1,3 @@
-
-
 # PRTS - 远程终端管理系统
 
 一个基于 PyQt5 和 WebSocket 实现的远程终端管理客户端系统，用于连接服务器并执行远程管理操作。
@@ -22,7 +20,7 @@
 ```
 ├── launcher.py          # 启动器入口
 ├── main.py             # 主程序模块
-├── login_window.py      # 登录窗口
+├── login_window.py    # 登录窗口
 ├── main_window.py      # 主窗口
 ├── prts.png           # 应用图标
 └── prtscl.ico         # Windows 图标
