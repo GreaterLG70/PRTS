@@ -1,0 +1,34 @@
+# ===== Python 运行环境（嵌入式打包用，不入库）=====
+python/
+
+# ===== 字节码缓存 =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ===== 打包构建产物 =====
+build/
+dist/
+*.spec
+*.egg-info/
+*.exe
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.iml
+
+# ===== 运行时生成的文件 =====
+logs/
+*.log
+launcher_error.log
+
+# ===== 本地配置（含密码等敏感信息，不入库）=====
+# 注意: config.ini 含登录信息，按需决定是否忽略
+# config.ini
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+desktop.ini
