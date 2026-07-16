@@ -5,17 +5,17 @@
 [Setup]
 ; ---------- 应用信息 ----------
 AppName=PRTS
-AppVersion=2.1.0
-AppVerName=PRTS 2.1.0
-AppPublisher=survoid.top
+AppVersion=2.2.0
+AppVerName=PRTS 2.2.0
+AppPublisher=牧歌
 AppPublisherURL=https://survoid.top
 AppSupportURL=https://survoid.top
 AppUpdatesURL=https://survoid.top
-AppCopyright=Copyright (C) 2026 survoid.top
-VersionInfoVersion=2.1.0.0
+AppCopyright=Copyright (C) 2026 牧歌
+VersionInfoVersion=2.2.0.0
 VersionInfoCompany=survoid.top
 VersionInfoProductName=PRTS
-VersionInfoProductVersion=2.1.0.0
+VersionInfoProductVersion=2.2.0.0
 
 ; ---------- 安装目录与开始菜单 ----------
 DefaultDirName={autopf}\PRTS
@@ -26,7 +26,7 @@ DisableReadyPage=no
 
 ; ---------- 输出 ----------
 OutputDir=installer_output
-OutputBaseFilename=PRTS_Setup_v2.1
+OutputBaseFilename=PRTS_Setup_v2.2
 Compression=lzma2
 SolidCompression=yes
 

@@ -60,12 +60,12 @@ def show_system_info_dialog(parent=None):
     info = get_system_info()
     dlg = QDialog(parent)
     dlg.setWindowTitle("系统信息")
-    dlg.setFixedSize(420, 480)
+    dlg.setFixedSize(480, 600)
     dlg.setStyleSheet("background-color: #fdfdfd;")
 
     layout = QVBoxLayout(dlg)
-    layout.setContentsMargins(25, 25, 25, 25)
-    layout.setSpacing(12)
+    layout.setContentsMargins(30, 30, 30, 30)
+    layout.setSpacing(20)
 
     title = QLabel("📊 系统信息")
     title.setFont(QFont("微软雅黑", 16, QFont.Bold))
@@ -75,11 +75,10 @@ def show_system_info_dialog(parent=None):
 
     # 信息卡片
     card = QFrame()
-    card.setStyleSheet("""
-        QFrame { background-color: #f8f9fa; border-radius: 12px; padding: 15px; }
-    """)
+    card.setStyleSheet("QFrame { background-color: #f8f9fa; border-radius: 12px; }")
     card_layout = QGridLayout(card)
-    card_layout.setSpacing(10)
+    card_layout.setSpacing(18)
+    card_layout.setContentsMargins(20, 20, 20, 20)
 
     rows = [
         ("操作系统", info.get('os', '未知')),
