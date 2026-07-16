@@ -14,6 +14,8 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
 from PyQt5.QtGui import QFont, QIcon, QPixmap, QPainter, QBitmap
 
+from utils import resource_path
+
 logger = logging.getLogger("PRTS")
 CONFIG_FILE = "config.ini"
 
@@ -93,8 +95,9 @@ class LoginWindow(QWidget):
         self.setFixedSize(360, 460)
         self.setStyleSheet("background-color: rgba(245, 247, 250, 0.92);")
 
-        if os.path.exists("prtscl.ico"):
-            self.setWindowIcon(QIcon("prtscl.ico"))
+        ico_path = resource_path("prtscl.ico")
+        if os.path.exists(ico_path):
+            self.setWindowIcon(QIcon(ico_path))
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(36, 36, 36, 28)
@@ -105,7 +108,7 @@ class LoginWindow(QWidget):
         icon_label = QLabel()
         icon_label.setFixedSize(72, 72)
         icon_label.setAlignment(Qt.AlignCenter)
-        icon_path = "prtscl.ico"
+        icon_path = resource_path("prtscl.ico")
         if os.path.exists(icon_path):
             pixmap = QPixmap(icon_path)
             if not pixmap.isNull():
