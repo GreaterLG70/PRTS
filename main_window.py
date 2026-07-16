@@ -17,7 +17,8 @@ from PyQt5.QtGui import QFont, QPalette, QBrush, QPixmap, QIcon
 from websocket_client import PRTSWebSocketClient
 from system_tools import (
     clean_temp_files, clear_dns_cache, schedule_shutdown,
-    shutdown_now, cancel_shutdown, CountdownDialog
+    shutdown_now, cancel_shutdown, CountdownDialog,
+    show_system_info_dialog, show_network_dialog, show_power_dialog
 )
 from utils import resource_path
 
@@ -273,24 +274,104 @@ class MainWindow(QMainWindow):
         return hex_color
 
     def init_menu(self):
+        """重新设计的菜单栏：去掉与卡片重复的功能，加三个系统管理菜单。
+
+        原菜单问题：「查看 UID」「绑定账号」与主界面卡片按钮完全重复。
+        新菜单改为系统管理功能，卡片保留常用操作，职责分离不重复。
+        """
         menubar = self.menuBar()
-        menubar.setStyleSheet("background-color: rgba(255,255,255,0.7);")
-        account_menu = menubar.addMenu("个人中心")
+        menubar.setStyleSheet("""
+            QMenuBar {
+                background-color: rgba(255,255,255,0.92);
+                border-bottom: 1px solid #e0e0e0;
+                padding: 2px 8px;
+            }
+            QMenuBar::item {
+                background: transparent;
+                padding: 6px 14px;
+                border-radius: 6px;
+                color: #2c3e50;
+                font-size: 13px;
+            }
+            QMenuBar::item:selected {
+                background-color: #ecf0f1;
+            }
+            QMenu {
+                background-color: white;
+                border: 1px solid #e0e0e0;
+                border-radius: 8px;
+                padding: 6px;
+            }
+            QMenu::item {
+                padding: 8px 30px 8px 20px;
+                border-radius: 6px;
+                color: #2c3e50;
+            }
+            QMenu::item:selected {
+                background-color: #3498db;
+                color: white;
+            }
+            QMenu::separator {
+                height: 1px;
+                background: #ecf0f1;
+                margin: 4px 10px;
+            }
+        """)
 
-        # 查看 UID
-        view_uid_action = QAction("查看我的 UID", self)
-        view_uid_action.triggered.connect(self.show_uid)
-        account_menu.addAction(view_uid_action)
+        # ---------- 系统管理菜单 ----------
+        sys_menu = menubar.addMenu("  系统管理  ")
 
-        # 绑定账号
-        bind_action = QAction("绑定账号", self)
-        bind_action.triggered.connect(self.show_bind_window)
-        account_menu.addAction(bind_action)
+        sys_info_action = QAction("📊  系统信息", self)
+        sys_info_action.triggered.connect(lambda: show_system_info_dialog(self))
+        sys_menu.addAction(sys_info_action)
 
-        # 打开个人中心网页
-        open_web_action = QAction("打开远程控制页面", self)
-        open_web_action.triggered.connect(lambda: webbrowser.open('https://survoid.top/prts-web/index.html'))
-        account_menu.addAction(open_web_action)
+        power_action = QAction("⚡  电源管理", self)
+        power_action.triggered.connect(lambda: show_power_dialog(self))
+        sys_menu.addAction(power_action)
+
+        sys_menu.addSeparator()
+
+        network_action = QAction("🌐  网络诊断", self)
+        network_action.triggered.connect(lambda: show_network_dialog(self))
+        sys_menu.addAction(network_action)
+
+        # ---------- 工具菜单 ----------
+        tool_menu = menubar.addMenu("  实用工具  ")
+
+        clean_action = QAction("🧹  清理临时文件", self)
+        clean_action.triggered.connect(self.do_clean_temp)
+        tool_menu.addAction(clean_action)
+
+        dns_action = QAction("🌐  刷新 DNS 缓存", self)
+        dns_action.triggered.connect(self.do_clear_dns)
+        tool_menu.addAction(dns_action)
+
+        tool_menu.addSeparator()
+
+        uid_action = QAction("📋  查看 / 复制 UID", self)
+        uid_action.triggered.connect(self.show_uid)
+        tool_menu.addAction(uid_action)
+
+        # ---------- 帮助菜单 ----------
+        help_menu = menubar.addMenu("  帮助  ")
+
+        open_web_action = QAction("🖥️  打开远程控制页面", self)
+        open_web_action.triggered.connect(
+            lambda: webbrowser.open('https://survoid.top/prts-web/index.html'))
+        help_menu.addAction(open_web_action)
+
+        help_menu.addSeparator()
+
+        about_action = QAction("ℹ️  关于 PRTS", self)
+        about_action.triggered.connect(lambda: QMessageBox.about(
+            self, "关于 PRTS",
+            "<h3>PRTS 远程控制工具</h3>"
+            "<p>版本: 2.1.0</p>"
+            "<p>开发者: survoid.top</p>"
+            "<p>官网: <a href='https://survoid.top'>survoid.top</a></p>"
+            "<p style='color:#7f8c8d;'>远程关机 · 系统管理 · 网络工具</p>"
+        ))
+        help_menu.addAction(about_action)
 
     def init_websocket(self):
         self.ws_client = PRTSWebSocketClient(

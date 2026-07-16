@@ -1,34 +1,37 @@
-# ===== Python 运行环境（嵌入式打包用，不入库）=====
-python/
-
-# ===== 字节码缓存 =====
+# Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
-
-# ===== 打包构建产物 =====
-build/
-dist/
-*.spec
+*.pyc
+*.pyo
+*.pyd
 *.egg-info/
-*.exe
 
-# ===== IDE / 编辑器 =====
-.idea/
-.vscode/
-*.iml
+# 虚拟环境
+.venv/
+venv/
+env/
 
-# ===== 运行时生成的文件 =====
+# PyInstaller 构建产物
+dist/
+build/
+installer_output/
+*.spec.bak
+
+# 运行时文件
 logs/
 *.log
-launcher_error.log
 
-# ===== 本地配置（含密码等敏感信息，不入库）=====
-# 注意: config.ini 含登录信息，按需决定是否忽略
-# config.ini
+# 敏感配置（含密码/密钥，不要上传）
+.env
 
-# ===== 系统文件 =====
-.DS_Store
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 系统
 Thumbs.db
-desktop.ini
+.DS_Store
+
+# 打包的 Python 运行时
+python/
