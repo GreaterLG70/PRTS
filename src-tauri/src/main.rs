@@ -607,13 +607,26 @@ async fn set_autostart(enabled: bool) -> String {
         Err(e) => return format!("无法获取程序路径: {}", e),
     };
     task::spawn_blocking(move || {
-        if enabled {
-            run_cmd(&format!(
-                r#"reg add "{}" /v PRTS /t REG_SZ /d "{}" /f"#,
-                RUN_KEY, exe
-            ))
+        // 直接用 Command 调 reg，看 exit code 判成败，不透传 reg 的 GBK 输出（避免乱码）。
+        let ok = if enabled {
+            Command::new("reg")
+                .args(["add", RUN_KEY, "/v", "PRTS", "/t", "REG_SZ", "/d", &exe, "/f"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
         } else {
-            run_cmd(&format!(r#"reg delete "{}" /v PRTS /f"#, RUN_KEY))
+            Command::new("reg")
+                .args(["delete", RUN_KEY, "/v", "PRTS", "/f"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        };
+        if ok {
+            if enabled { "已设置开机自动启动".to_string() } else { "已关闭开机自动启动".to_string() }
+        } else {
+            "设置失败：注册表写入未成功".to_string()
         }
     })
     .await
