@@ -1,0 +1,7 @@
+{
+  "version": "3.0.1",
+  "notes": "新增：启动时静默检查更新，有新版弹窗询问；用户本地免管理员一键原地更新。\n修复：定时关机延迟、垃圾清理命令弹窗闪烁、取消关机提示乱码、多开多托盘。",
+  "pub_date": "2026-08-04T00:00:00Z",
+  "installer_url": "https://survoid.top/prts-web/releases/PRTS_Setup_v3.0.1.exe",
+  "mandatory": false
+}

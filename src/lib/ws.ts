@@ -1,0 +1,318 @@
+import { invoke } from '@tauri-apps/api/core'
+
+// PRTS 3.0 WebSocket 客户端
+// 兼容 2.2 服务端协议：登录/注册用一次性请求-响应；远程控制用持久连接接收关机指令。
+// 服务端地址读取自安装目录 config.ini（经 Rust get_config 命令），默认 ws://8.153.36.132:8765（IP 直连）。
+// 说明：ws 连接目标使用 IP 直连是允许的；界面展示用 displayServerUrl() 对 IP 脱敏（见下），不会明文暴露完整 IP。
+// 2.2 兼容说明：重构版 server.py 失败返回 error 字段，旧版返回 result 字段；
+// 这里统一优先取 error，再取 result。
+
+// 注意：这里是 `let` 而非 `const`，因为 initServerUrl() 会在启动时用 config.ini 的值覆盖它。
+// ES module 的 live binding 保证所有 import 此变量的页面（设置/工具/个人中心）同步显示最新地址。
+export let SERVER_URL = 'ws://8.153.36.132:8765'
+
+// 启动初始化：从安装目录 config.ini 读取 server_url 覆盖默认地址。幂等（只跑一次）。
+let serverUrlLoaded = false
+export async function initServerUrl(): Promise<void> {
+  if (serverUrlLoaded) return
+  serverUrlLoaded = true
+  try {
+    const cfg = await invoke<{ server_url?: string }>('get_config')
+    if (cfg?.server_url) SERVER_URL = cfg.server_url
+  } catch {
+    // 读不到则保持默认常量，程序仍然可用
+  }
+}
+
+// 界面展示用的服务器地址：对 IPv4 做脱敏（隐藏后两段），域名原样返回。
+// 满足「界面不明文显示完整 IP」的要求；连接本身仍使用完整地址 SERVER_URL。
+export function displayServerUrl(url: string = SERVER_URL): string {
+  try {
+    const u = new URL(url)
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname)) {
+      const p = u.hostname.split('.')
+      return `${u.protocol}//${p[0]}.${p[1]}.*.*${u.port ? ':' + u.port : ''}`
+    }
+    return url
+  } catch {
+    return url
+  }
+}
+
+export interface WsAuthResult {
+  ok: boolean
+  message: string
+  username?: string
+  boundClientId?: string
+  token?: string
+}
+
+export interface UserProfile {
+  username: string
+  nickname: string
+  qq: string
+  phone: string
+  avatar: string
+  message: string
+  role: string
+  bound_client_id: string | null
+  bemfa_topic: string
+}
+
+function extractMessage(data: any): string {
+  if (!data || typeof data !== 'object') return '未知错误'
+  return data.error || data.result || '操作失败'
+}
+
+/** 建立一次性连接，发送一条请求并等待单条响应（带超时） */
+function requestOnce(payload: object, timeoutMs = 8000): Promise<any> {
+  return new Promise((resolve, reject) => {
+    let ws: WebSocket
+    try {
+      ws = new WebSocket(SERVER_URL)
+    } catch (e) {
+      reject(e)
+      return
+    }
+    const timer = setTimeout(() => {
+      try { ws.close() } catch {}
+      reject(new Error('服务器响应超时，请稍后重试'))
+    }, timeoutMs)
+
+    ws.onopen = () => {
+      try {
+        ws.send(JSON.stringify(payload))
+      } catch (e) {
+        clearTimeout(timer)
+        reject(e)
+      }
+    }
+    ws.onmessage = (ev) => {
+      clearTimeout(timer)
+      try {
+        resolve(JSON.parse(ev.data))
+      } catch {
+        reject(new Error('响应解析失败'))
+      } finally {
+        try { ws.close() } catch {}
+      }
+    }
+    ws.onerror = () => {
+      clearTimeout(timer)
+      reject(new Error('无法连接到服务器'))
+    }
+  })
+}
+
+/** 读取本地保存的登录 token（登录成功时由 Login 页写入 localStorage['prts_token']） */
+function getStoredToken(): string | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem('prts_token') : null
+  } catch {
+    return null
+  }
+}
+
+/** 需要登录的请求。
+ * 服务端认证是基于「连接」的（handle_login 用 registry.bind_session(ws_id) 把会话绑到当前连接，
+ * @require_login 的接口由 dispatcher 用 registry.require_login(ws_id) 检查本连接是否登录过）。
+ * 而 requestOnce 每条请求都是新建连接、用完即关，新连接从未登录过 → 服务端回「请先登录」。
+ * 因此这里在同一条连接上：第一步先 login_by_token（绑定会话到本连接），第二步再发真正的业务请求，
+ * 业务请求即可通过登录校验。无需改动服务端。 */
+function requestAuthed(action: string, extra: Record<string, unknown> = {}, timeoutMs = 8000): Promise<any> {
+  const token = getStoredToken()
+  return new Promise((resolve, reject) => {
+    let ws: WebSocket
+    try {
+      ws = new WebSocket(SERVER_URL)
+    } catch (e) {
+      reject(e)
+      return
+    }
+    let step = 0
+    const timer = setTimeout(() => {
+      try { ws.close() } catch {}
+      reject(new Error('服务器响应超时，请稍后重试'))
+    }, timeoutMs)
+
+    ws.onopen = () => {
+      // 第一步：用已存 token 重新登录，把会话绑定到这条连接
+      try {
+        ws.send(JSON.stringify({ action: 'login_by_token', token }))
+      } catch (e) {
+        clearTimeout(timer)
+        reject(e)
+      }
+    }
+    ws.onmessage = (ev) => {
+      let data
+      try {
+        data = JSON.parse(ev.data)
+      } catch {
+        clearTimeout(timer)
+        reject(new Error('响应解析失败'))
+        return
+      }
+      if (step === 0) {
+        // 登录响应
+        step = 1
+        if (!data.success) {
+          clearTimeout(timer)
+          try { ws.close() } catch {}
+          reject(new Error(data.error || '登录已失效，请重新登录'))
+          return
+        }
+        // 第二步：发送真正的业务请求（同一连接，已绑定会话）
+        try {
+          ws.send(JSON.stringify({ action, ...extra }))
+        } catch (e) {
+          clearTimeout(timer)
+          reject(e)
+        }
+      } else {
+        // 业务响应
+        clearTimeout(timer)
+        try { ws.close() } catch {}
+        resolve(data)
+      }
+    }
+    ws.onerror = () => {
+      clearTimeout(timer)
+      reject(new Error('无法连接到服务器'))
+    }
+  })
+}
+
+export async function login(username: string, password: string): Promise<WsAuthResult> {
+  const data = await requestOnce({ action: 'login', username, password })
+  const ok = !!data.success
+  return {
+    ok,
+    message: ok ? '登录成功' : extractMessage(data),
+    username,
+    boundClientId: data.bound_client_id || undefined,
+    token: data.token || undefined,
+  }
+}
+
+export async function register(username: string, password: string): Promise<WsAuthResult> {
+  const data = await requestOnce({ action: 'register_user', username, password })
+  const ok = !!data.success
+  return { ok, message: ok ? '注册成功' : extractMessage(data) }
+}
+
+/** 用服务端下发的 token 自动登录（记住登录态） */
+export async function loginByToken(token: string): Promise<WsAuthResult> {
+  const data = await requestOnce({ action: 'login_by_token', token })
+  const ok = !!data.success
+  return {
+    ok,
+    message: ok ? '已自动登录' : extractMessage(data),
+    username: data.username || undefined,
+    boundClientId: data.bound_client_id || undefined,
+    token,
+  }
+}
+
+/** 拉取个人资料（头像/昵称/QQ/手机/简介等） */
+export async function getProfile(): Promise<UserProfile> {
+  const data = await requestAuthed('get_profile')
+  if (!data.success || !data.profile) throw new Error(data.error || '获取资料失败')
+  return data.profile as UserProfile
+}
+
+/** 更新个人资料 */
+export async function updateProfile(p: {
+  nickname?: string
+  qq?: string
+  phone?: string
+  message?: string
+}): Promise<void> {
+  const data = await requestAuthed('update_profile', {
+    nickname: p.nickname ?? '',
+    qq: p.qq ?? '',
+    phone: p.phone ?? '',
+    message: p.message ?? '',
+  })
+  if (!data.success) throw new Error(data.error || '更新失败')
+}
+
+/** 更新头像（avatar 为 data-URL 或图片地址） */
+export async function updateAvatar(avatar: string): Promise<void> {
+  const data = await requestAuthed('update_avatar', { avatar })
+  if (!data.success) throw new Error(data.error || '头像更新失败')
+}
+
+/** 把当前账号绑定到本机（远程控制 / 旧用户迁移到新客户端） */
+export async function bindClient(username: string, clientId: string): Promise<void> {
+  const data = await requestOnce({ action: 'bind_client', username, client_id: clientId })
+  if (!data.success) throw new Error(data.error || '绑定失败')
+}
+
+/**
+ * 持久远程会话：连接服务端并注册 client_id，接收远程关机指令。
+ * 这是 PRTS 的核心「远程控制」能力——本地点击关机由 Rust 直接执行，
+ * 而来自服务端的 shutdown / delayed_shutdown 指令通过此会话下发到本机执行。
+ */
+export class RemoteSession {
+  private ws: WebSocket | null = null
+  private hb: ReturnType<typeof setInterval> | null = null
+  onShutdown: ((delay: number, message: string) => void) | null = null
+  onStatus: ((connected: boolean) => void) | null = null
+  private clientId = ''
+
+  connect(clientId: string) {
+    this.clientId = clientId
+    this.open()
+  }
+
+  private open() {
+    let ws: WebSocket
+    try {
+      ws = new WebSocket(SERVER_URL)
+    } catch {
+      this.onStatus?.(false)
+      setTimeout(() => this.open(), 5000)
+      return
+    }
+    this.ws = ws
+
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: 'register', client_id: this.clientId }))
+      this.onStatus?.(true)
+      this.hb = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }))
+      }, 30000)
+    }
+    ws.onmessage = (ev) => {
+      try {
+        const d = JSON.parse(ev.data)
+        if (d.action === 'shutdown') this.onShutdown?.(0, d.message || '远程关机指令')
+        else if (d.action === 'delayed_shutdown')
+          this.onShutdown?.(Number(d.delay) || 30, d.message || '远程关机指令')
+      } catch {}
+    }
+    ws.onclose = () => {
+      if (this.hb) clearInterval(this.hb)
+      this.hb = null
+      this.onStatus?.(false)
+      if (this.clientId) setTimeout(() => this.open(), 5000)
+    }
+    ws.onerror = () => {
+      try { ws.close() } catch {}
+    }
+  }
+
+  /** 向服务端发送控制指令（例如转发给被控端） */
+  send(payload: object) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(payload))
+  }
+
+  disconnect() {
+    if (this.hb) clearInterval(this.hb)
+    this.hb = null
+    this.clientId = ''
+    try { this.ws?.close() } catch {}
+    this.ws = null
+  }
+}
