@@ -679,7 +679,7 @@ fn load_config() -> AppConfig {
         server_url: "ws://8.153.36.132:8765".into(),
         log_level: "info".into(),
         app_name: "PRTS".into(),
-        update_url: "https://survoid.top/prts/update.json".into(),
+        update_url: "https://survoid.top/prts-web/update.json".into(),
     };
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -789,7 +789,7 @@ fn append_log(line: &str) {
 // 仅当远端版本高于本地时才由前端弹窗询问用户是否更新。用户同意后，后端把安装包下载到
 // 临时目录，再以 Inno Setup 静默参数原地覆盖安装（关旧程序→替换→重启），全程无需管理员权限
 // （前提是安装程序采用「当前用户」模式，见 PRTS3_Installer.iss 的 PrivilegesRequired=lowest）。
-// 清单与安装包需由部署方托管到 update_url 指向的地址（如 https://survoid.top/prts/）。
+// 清单与安装包需由部署方托管到 update_url 指向的地址（如 https://survoid.top/prts-web/）。
 
 #[derive(Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
