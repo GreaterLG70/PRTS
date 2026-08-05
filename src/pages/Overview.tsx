@@ -44,9 +44,9 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 }
 
 export function Overview() {
-  const sys = usePoll<SystemInfo>(() => rust.getSystemInfo(), 2000)
-  const procs = usePoll<ProcessInfo[]>(() => rust.getProcesses(), 2000)
-  const net = usePoll<NetworkStats>(() => rust.getNetworkStats(), 1000)
+  const sys = usePoll<SystemInfo>(() => rust.getSystemInfo(), 3000)
+  const procs = usePoll<ProcessInfo[]>(() => rust.getProcesses(), 3000)
+  const net = usePoll<NetworkStats>(() => rust.getNetworkStats(), 2000)
 
   const [cpuHist, setCpuHist] = useState<number[]>([])
   const [netHist, setNetHist] = useState<number[]>([])

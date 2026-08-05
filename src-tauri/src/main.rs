@@ -118,7 +118,13 @@ static ALLOW_EXIT: AtomicBool = AtomicBool::new(false);
 async fn get_processes() -> Vec<ProcessInfo> {
     task::spawn_blocking(|| {
         let mut s = sys().lock().unwrap();
-        s.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::everything());
+        // 只刷新 CPU 和内存，不刷新 disk_usage/user/cwd/root/environ/cmd/exe（everything 太重）。
+        // Overview 只显示 CPU 前 15 名进程，无需全字段刷新。
+        s.refresh_processes_specifics(
+            ProcessesToUpdate::All,
+            true,
+            ProcessRefreshKind::nothing().with_cpu().with_memory(),
+        );
 
         let mut procs: Vec<ProcessInfo> = s
             .processes()
@@ -147,7 +153,9 @@ async fn get_processes() -> Vec<ProcessInfo> {
 async fn get_system_info() -> SystemInfo {
     task::spawn_blocking(|| {
         let mut s = sys().lock().unwrap();
-        s.refresh_all();
+        // 只刷新 CPU 占用和内存，不刷新进程列表/磁盘/网卡（refresh_all 太重，会导致高 CPU）。
+        s.refresh_cpu_usage();
+        s.refresh_memory();
 
         let total_memory = s.total_memory();
         let used_memory = s.used_memory();

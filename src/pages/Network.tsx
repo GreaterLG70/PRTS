@@ -13,7 +13,7 @@ const MAX_POINTS = 40
 const NODES = ['survoid.top', 'www.baidu.com', 'github.com', 'cloud.tencent.com', 'www.aliyun.com']
 
 export function NetworkPage() {
-  const net = usePoll<NetworkStats>(() => rust.getNetworkStats(), 1000)
+  const net = usePoll<NetworkStats>(() => rust.getNetworkStats(), 2000)
 
   // 活动网卡：取累计流量最大的那一个——你真正在用的就这一个，避免空闲网卡噪声
   const active = net.data?.interfaces.length
@@ -71,7 +71,7 @@ export function NetworkPage() {
       }
     }
     tick()
-    const id = setInterval(tick, 2000)
+    const id = setInterval(tick, 3000)
     return () => {
       alive = false
       clearInterval(id)
