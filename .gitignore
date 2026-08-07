@@ -17,6 +17,8 @@ dist.bak.*
 # 构建产物 / 安装包
 installer_output/
 src-tauri/target/
+# 自包含 WebView2 固定版运行时（约 480MB 二进制，本地构建用，不入库）
+src-tauri/webview2-runtime/
 
 # 用户配置（含服务器地址，不入库）
 config.ini

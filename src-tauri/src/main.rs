@@ -941,6 +941,22 @@ async fn download_and_update(app: AppHandle, url: String) -> Result<(), String> 
 // ===================== 入口 =====================
 
 fn main() {
+    // 自包含 WebView2：若安装目录自带 webview2-runtime 文件夹（由安装包打包），
+    // 则通过微软官方环境变量强制 WebView2 使用它，而不是系统的那份。
+    // 这样在精简版/盗版 Windows（系统无 WebView2 或被禁用）上也能正常渲染界面。
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let fixed = dir.join("webview2-runtime");
+            if fixed.exists() {
+                std::env::set_var("WEBVIEW2_BROWSER_EXE_FOLDER", &fixed);
+                let _ = append_log(&format!(
+                    "[PRTS] 使用自带 WebView2 运行时: {}",
+                    fixed.display()
+                ));
+            }
+        }
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_keyring::init())

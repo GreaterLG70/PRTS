@@ -1,7 +1,7 @@
 {
-  "version": "3.0.2",
-  "notes": "修复：PRTS.exe 高 CPU 占用（sysinfo 改为轻量刷新，彻底消除 642.9% CPU 线程池膨胀）。\n优化：概览与网络页轮询频率调慢，进一步降低资源占用。\n新增：启动时静默检查更新，有新版弹窗询问；用户本地免管理员一键原地更新。",
-  "pub_date": "2026-08-06T00:00:00Z",
-  "installer_url": "https://gitee.com/smooge/prts/releases/download/v3.0.2/PRTS_Setup_v3.0.2.exe",
+  "version": "3.0.3",
+  "notes": "重要：安装包现已自包含 WebView2 固定版运行时，程序不再依赖系统预装的 WebView2——精简版 / 非正版 Windows（系统无 WebView2 或被禁用）也能正常渲染界面。\n修复：PRTS.exe 高 CPU 占用（sysinfo 改为轻量刷新）。\n优化：概览与网络页轮询频率调慢。\n新增：启动时静默检查更新，有新版弹窗询问；用户本地免管理员一键原地更新。",
+  "pub_date": "2026-08-07T00:00:00Z",
+  "installer_url": "https://survoid.top/prts-web/PRTS_Setup_v3.0.3.exe",
   "mandatory": false
 }

@@ -8,17 +8,17 @@
 ; ---------- 应用信息 ----------
 AppName=PRTS
 AppId=PRTS3
-AppVersion=3.0.2
-AppVerName=PRTS 3.0.2
+AppVersion=3.0.3
+AppVerName=PRTS 3.0.3
 AppPublisher=牧歌
 AppPublisherURL=https://survoid.top
 AppSupportURL=https://survoid.top
 AppUpdatesURL=https://survoid.top
 AppCopyright=Copyright (C) 2026 牧歌
-VersionInfoVersion=3.0.2.0
+VersionInfoVersion=3.0.3.0
 VersionInfoCompany=survoid.top
 VersionInfoProductName=PRTS
-VersionInfoProductVersion=3.0.2.0
+VersionInfoProductVersion=3.0.3.0
 
 ; ---------- 安装目录与开始菜单 ----------
 DefaultDirName={localappdata}\PRTS
@@ -29,7 +29,7 @@ DisableReadyPage=no
 
 ; ---------- 输出 ----------
 OutputDir=installer_output
-OutputBaseFilename=PRTS_Setup_v3.0.2
+OutputBaseFilename=PRTS_Setup_v3.0.3
 Compression=lzma2
 SolidCompression=yes
 
@@ -72,6 +72,9 @@ Source: "README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "更新日志.txt"; DestDir: "{app}"; Flags: ignoreversion
 ; 品牌图片资源文件夹（程序「关于」页真实读取并展示；卸载时随程序移除）
 Source: "resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs createallsubdirs
+; 自包含 WebView2 固定版运行时（与 exe 同目录）。程序启动时会把 WEBVIEW2_BROWSER_EXE_FOLDER
+; 指向此目录，强制使用自带运行时而非系统那份——使精简版/盗版 Windows（系统无 WebView2）也能渲染界面。
+Source: "src-tauri\webview2-runtime\*"; DestDir: "{app}\webview2-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Dirs]
 ; 日志目录（安装时预先创建，运行时由程序写入日志，卸载时一并清理）
@@ -92,3 +95,5 @@ Filename: "{app}\PRTS.exe"; Description: "立即启动 PRTS"; Flags: nowait post
 ; 卸载时清理运行时日志与内置资源（配置文件、说明文档保留，避免丢失用户设置）
 Type: filesandordirs; Name: "{app}\logs"
 Type: filesandordirs; Name: "{app}\resources"
+; 卸载时一并移除自包含的 WebView2 运行时（约数百 MB），避免残留
+Type: filesandordirs; Name: "{app}\webview2-runtime"
