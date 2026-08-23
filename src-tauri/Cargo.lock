@@ -2735,7 +2735,7 @@ dependencies = [
 
 [[package]]
 name = "prts_v3"
-version = "3.0.3"
+version = "3.0.4"
 dependencies = [
  "futures-util",
  "reqwest 0.12.28",
