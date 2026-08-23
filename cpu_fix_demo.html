@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PRTS CPU 修复 · Before / After</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #16324a 0%, #0a0e14 55%);
+    color: #e6edf3; min-height: 100vh; padding: 40px 24px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+  .sub { color: #8b98a5; margin: 8px 0 28px; font-size: 13px; line-height: 1.7; }
+  .sub code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 5px; color: #7fd1ff; }
+  .card {
+    background: rgba(255,255,255,.04); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+    padding: 22px 24px; margin-bottom: 22px;
+  }
+  .tag { font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+  .tag.bad { background: rgba(255,71,87,.15); color: #ff6b78; border: 1px solid rgba(255,71,87,.3); }
+  .tag.good { background: rgba(45,212,191,.15); color: #2dd4bf; border: 1px solid rgba(45,212,191,.3); }
+  .row { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .row:last-child { border-bottom: none; }
+  .pid { width: 64px; color: #6b7785; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .name { flex: 1; font-size: 14px; }
+  .name b { color: #ffd479; }
+  .bar { width: 180px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; flex-shrink: 0; }
+  .bar > i { display: block; height: 100%; border-radius: 6px; }
+  .val { width: 70px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; flex-shrink: 0; }
+  .hot { color: #ff6b78; } .ok { color: #2dd4bf; }
+  pre {
+    background: #05070b; border: 1px solid rgba(255,255,255,.08); border-radius: 12px;
+    padding: 16px 18px; font-size: 12.5px; line-height: 1.6; overflow-x: auto; color: #c9d6e2;
+  }
+  pre .k { color: #ff79c6; } pre .c { color: #6272a4; } pre .n { color: #f1fa8c; } pre .s { color: #7fd1ff; }
+  .note { font-size: 12px; color: #8b98a5; margin-top: 10px; line-height: 1.6; }
+  h3 { font-size: 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PRTS 3.0 · 本体 CPU 百分比修复</h1>
+  <p class="sub">
+    根因：sysinfo 的 <code>Process::cpu_usage()</code> 返回的是<b>跨所有核心的总占用</b>，多核机器上会超过 100%
+    （官方文档明说 "might be bigger than 100 if run on a multi-core machine"，要 0–100% 需<b>除以核心数</b>）。<br/>
+    本机 20 逻辑核心，PRTS 自己多核跑时就会飙到 500%。修复：后端 <code>get_processes()</code> 返回前
+    <code>cpu = cpu_usage() / 逻辑核心数</code>，并 clamp 到 [0,100]。
+  </p>
+
+  <div class="card">
+    <h3>❌ 修复前（旧逻辑：直接返回 cpu_usage） <span class="tag bad">BUG</span></h3>
+    <div id="before"></div>
+    <div class="note">注意 PRTS.exe 显示 500.0% —— 这正是你截到的异常值。</div>
+  </div>
+
+  <div class="card">
+    <h3>✅ 修复后（新逻辑：除以 20 个逻辑核心，封顶 100%） <span class="tag good">FIXED</span></h3>
+    <div id="after"></div>
+    <div class="note">PRTS.exe 现在显示 25.0%，符合任务管理器口径，所有进程之和 ≈ 系统总 CPU。</div>
+  </div>
+
+  <div class="card">
+    <h3>🔧 实际改动（src-tauri/src/main.rs · get_processes）</h3>
+<pre><span class="c">// 旧</span>
+cpu: p.cpu_usage(),
+
+<span class="c">// 新</span>
+<span class="k">let</span> num_cpus = (s.cpus().len() <span class="k">as</span> f32).max(<span class="n">1.0</span>);
+cpu: (p.cpu_usage() / num_cpus).clamp(<span class="n">0.0</span>, <span class="n">100.0</span>),</pre>
+    <div class="note">同一条命令被 Overview 与 Process 两个页面共用，后端一处修复，两处界面同时生效。</div>
+  </div>
+</div>
+
+<script>
+  // 模拟 20 逻辑核心机器上 sysinfo 原始返回（总量，可>100）
+  const raw = [
+    { pid: 4821, name: "PRTS.exe",        cpu: 500.0 },
+    { pid: 1192, name: "System",          cpu: 320.0 },
+    { pid: 3340, name: "chrome.exe",      cpu: 180.0 },
+    { pid: 2210, name: "MsMpEng.exe",     cpu: 95.0  },
+    { pid: 7765, name: "explorer.exe",    cpu: 40.0  },
+    { pid: 9021, name: "dwm.exe",         cpu: 15.0  },
+    { pid: 1503, name: "RuntimeBroker",   cpu: 8.0   },
+  ];
+  const CORES = 20;
+  const hot = (v) => v > 100;
+
+  function render(id, transform) {
+    const el = document.getElementById(id);
+    raw.forEach(p => {
+      const v = transform(p.cpu);
+      const w = Math.min(100, v); // 条形宽度封顶 100%
+      const color = v > 100 ? "#ff6b78" : "linear-gradient(90deg,#00d4ff,#2dd4bf)";
+      const cls = v > 100 ? "hot" : "ok";
+      const bold = p.name === "PRTS.exe" ? "<b>" + p.name + "</b>" : p.name;
+      el.innerHTML += `
+        <div class="row">
+          <span class="pid">${p.pid}</span>
+          <span class="name">${bold}</span>
+          <span class="bar"><i style="width:${w}%;background:${color}"></i></span>
+          <span class="val ${cls}">${v.toFixed(1)}%</span>
+        </div>`;
+    });
+  }
+  render("before", v => v);
+  render("after",  v => Math.max(0, Math.min(100, v / CORES)));
+</script>
+</body>
+</html>

@@ -126,13 +126,19 @@ async fn get_processes() -> Vec<ProcessInfo> {
             ProcessRefreshKind::nothing().with_cpu().with_memory(),
         );
 
+        // sysinfo 的 process.cpu_usage() 以「单核算力」为基准：100% = 占满 1 个逻辑核心。
+        // 多核机器上单个进程可超过 100%（占用多核时甚至到 500%，正好对应用户反馈的现象）。
+        // 除以逻辑核心数，归一化为「占系统总 CPU 算力的百分比」(封顶 100%)，
+        // 与任务管理器口径一致，且所有进程之和 ≈ 系统总 CPU 占用（与 get_system_info 口径统一）。
+        let num_cpus = (s.cpus().len() as f32).max(1.0);
+
         let mut procs: Vec<ProcessInfo> = s
             .processes()
             .iter()
             .map(|(pid, p)| ProcessInfo {
                 pid: pid.as_u32(),
                 name: p.name().to_string_lossy().to_string(),
-                cpu: p.cpu_usage(),
+                cpu: (p.cpu_usage() / num_cpus).clamp(0.0, 100.0),
                 memory: p.memory(),
             })
             .collect();
