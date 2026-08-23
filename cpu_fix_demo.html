@@ -47,8 +47,8 @@
   <p class="sub">
     根因：sysinfo 的 <code>Process::cpu_usage()</code> 返回的是<b>跨所有核心的总占用</b>，多核机器上会超过 100%
     （官方文档明说 "might be bigger than 100 if run on a multi-core machine"，要 0–100% 需<b>除以核心数</b>）。<br/>
-    本机 20 逻辑核心，PRTS 自己多核跑时就会飙到 500%。修复：后端 <code>get_processes()</code> 返回前
-    <code>cpu = cpu_usage() / 逻辑核心数</code>，并 clamp 到 [0,100]。
+    修复：后端 <code>get_processes()</code> 返回前 <code>cpu = cpu_usage() / s.cpus().len()</code>
+    （<b>运行时读取本机逻辑核心数，非写死</b>），并 clamp 到 [0,100]。下面除数按你打开此页的机器实际核心数计算。
   </p>
 
   <div class="card">
@@ -58,9 +58,10 @@
   </div>
 
   <div class="card">
-    <h3>✅ 修复后（新逻辑：除以 20 个逻辑核心，封顶 100%） <span class="tag good">FIXED</span></h3>
+    <h3>✅ 修复后（新逻辑：除以本机逻辑核心数，封顶 100%） <span class="tag good">FIXED</span></h3>
+    <div id="cores" style="font-size:12px;color:#8b98a5;margin-bottom:12px;"></div>
     <div id="after"></div>
-    <div class="note">PRTS.exe 现在显示 25.0%，符合任务管理器口径，所有进程之和 ≈ 系统总 CPU。</div>
+    <div class="note">PRTS.exe 现在落在 0–100% 内，符合任务管理器口径，且所有进程之和 ≈ 系统总 CPU。换台核数不同的电脑，除数自动跟着变。</div>
   </div>
 
   <div class="card">
@@ -76,7 +77,7 @@ cpu: (p.cpu_usage() / num_cpus).clamp(<span class="n">0.0</span>, <span class="n
 </div>
 
 <script>
-  // 模拟 20 逻辑核心机器上 sysinfo 原始返回（总量，可>100）
+  // 模拟某机器上 sysinfo 原始返回（总量，可>100）
   const raw = [
     { pid: 4821, name: "PRTS.exe",        cpu: 500.0 },
     { pid: 1192, name: "System",          cpu: 320.0 },
@@ -86,7 +87,9 @@ cpu: (p.cpu_usage() / num_cpus).clamp(<span class="n">0.0</span>, <span class="n
     { pid: 9021, name: "dwm.exe",         cpu: 15.0  },
     { pid: 1503, name: "RuntimeBroker",   cpu: 8.0   },
   ];
-  const CORES = 20;
+  // 演示页：动态读取本机逻辑核心数（与后端 s.cpus().len() 同理，绝不写死）
+  const CORES = navigator.hardwareConcurrency || 20;
+  document.getElementById("cores").textContent = "本机逻辑核心数 (navigator.hardwareConcurrency) = " + CORES + "，修复后所有值 ÷ " + CORES;
   const hot = (v) => v > 100;
 
   function render(id, transform) {
