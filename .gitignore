@@ -42,6 +42,7 @@ gitee_release.py
 github_release.py
 make_green.py
 push_release.py
+push_update_307.py
 server_ls.py
 server_clean.py
 
