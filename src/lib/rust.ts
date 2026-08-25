@@ -82,7 +82,13 @@ export const rust = {
   setAutostart: (enabled: boolean) => invoke<string>('set_autostart', { enabled }),
   getAutostart: () => invoke<boolean>('get_autostart'),
   getConfig: () =>
-    invoke<{ server_url: string; log_level: string; app_name: string }>('get_config'),
+    invoke<{
+      server_url: string
+      log_level: string
+      app_name: string
+      update_url: string
+      auto_update: boolean
+    }>('get_config'),
   readAsset: (name: string) => invoke<string>('read_asset', { name }),
   // 启动静默检查更新：无网络/无新版时返回 null（界面不显示任何东西）
   checkUpdate: () => invoke<UpdateInfo | null>('check_update'),

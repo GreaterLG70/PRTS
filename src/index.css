@@ -10,6 +10,8 @@
   --color-surface: rgba(17, 22, 31, 0.55);
   --color-surface-2: rgba(22, 28, 39, 0.62);
   --color-surface-3: rgba(28, 36, 48, 0.7);
+  /* 浮层背景（不透明，避免下拉菜单透出下方卡片） */
+  --color-popover: #0f1620;
 
   /* 描边 */
   --color-border-subtle: rgba(255, 255, 255, 0.08);
@@ -50,7 +52,7 @@ body,
 }
 
 body {
-  background: transparent;
+  background: var(--color-bg);
   color: var(--color-content);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -66,7 +68,7 @@ body {
    ============================================================ */
 #root {
   position: relative;
-  background: transparent;
+  background: var(--color-bg);
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--color-border-subtle);
@@ -80,6 +82,14 @@ body {
   border-radius: var(--radius-card);
   backdrop-filter: blur(14px) saturate(150%);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* 浮层（菜单/弹窗）专用：不透明背景，避免与下方卡片重叠穿透 */
+.menu-popover {
+  background: var(--color-popover);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
 }
 
 /* 网格背景装饰（NexBox 风格的氛围底） */
@@ -150,4 +160,5 @@ body {
   --color-content-dim: #51607a;
   --color-content-faint: #8b97a8;
   --color-accent-soft: rgba(0, 150, 199, 0.14);
+  --color-popover: #ffffff;
 }

@@ -1,0 +1,7 @@
+{
+  "version": "3.0.8",
+  "notes": "PRTS 3.0.8（UI 修复版）：修复顶栏「个人中心」下拉菜单背景过分透明、与下方模块重叠穿透的问题，菜单现在为不透明浮层，浅色/深色主题均清晰可读。",
+  "pubDate": "2026-08-25",
+  "installerUrl": "https://survoid.top/prts-web/PRTS_Update_v3.0.8.exe",
+  "mandatory": true
+}

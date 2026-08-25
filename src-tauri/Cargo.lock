@@ -2735,7 +2735,7 @@ dependencies = [
 
 [[package]]
 name = "prts_v3"
-version = "3.0.4"
+version = "3.0.8"
 dependencies = [
  "futures-util",
  "reqwest 0.12.28",
@@ -2748,6 +2748,7 @@ dependencies = [
  "tauri-plugin-shell",
  "tauri-plugin-single-instance",
  "tokio",
+ "winapi",
 ]
 
 [[package]]

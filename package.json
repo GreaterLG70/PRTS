@@ -7,6 +7,7 @@
     "dev": "vite",
     "prebuild": "node -e \"const fs=require('fs');const p='dist';if(fs.existsSync(p)){let b='dist.bak',i=0;while(fs.existsSync(b))b='dist.bak.'+(++i);fs.renameSync(p,b);console.log('[prebuild] moved',p,'->',b);}\"",
     "build": "tsc -b && vite build",
+    "postbuild": "node -e \"const fs=require('fs');const p='dist/index.html';if(fs.existsSync(p)){let s=fs.readFileSync(p,'utf8');const n=s.replace(/ crossorigin/g,'');fs.writeFileSync(p,n);console.log('[postbuild] removed crossorigin from',p);}\"",
     "lint": "oxlint",
     "preview": "vite preview",
     "tauri": "tauri",

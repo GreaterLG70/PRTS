@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useAppStore } from '../store'
-import { LogOut, Sun, Moon, UserCircle, Settings as SettingsIcon, Sparkles, Info, Minus, Square, X } from 'lucide-react'
+import { LogOut, Sun, Moon, UserCircle, Settings as SettingsIcon, Sparkles, Info } from 'lucide-react'
+import { WindowControls } from './WindowControls'
 import { runAiAnalysis } from '../lib/aiAnalyze'
 
 export function Topbar({
@@ -55,10 +55,10 @@ export function Topbar({
 
   return (
     <header className="h-16 px-6 flex items-center justify-between border-b border-border-subtle glass shrink-0 select-none">
-      {/* 标题区作为拖拽区（无边框窗口靠它移动） */}
-      <div className="flex items-center gap-3" data-tauri-drag-region>
-        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-        <span className="text-content-faint text-xs px-2 py-0.5 rounded-full bg-white/5 border border-border-subtle">
+      {/* 标题区作为拖拽区（无边框窗口靠它移动），flex-1 让整条顶栏中间都可拖动 */}
+      <div className="flex-1 flex items-center gap-3 min-w-0" data-tauri-drag-region>
+        <h1 className="text-lg font-semibold tracking-tight truncate">{title}</h1>
+        <span className="text-content-faint text-xs px-2 py-0.5 rounded-full bg-white/5 border border-border-subtle shrink-0">
           online
         </span>
       </div>
@@ -66,6 +66,7 @@ export function Topbar({
       <div className="flex items-center gap-3">
         <button
           onClick={toggleTheme}
+          onMouseDown={(e) => e.stopPropagation()}
           className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-white/5 hover:text-content transition-colors"
           title="切换主题"
         >
@@ -98,6 +99,7 @@ export function Topbar({
 
         <button
           onClick={logout}
+          onMouseDown={(e) => e.stopPropagation()}
           className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-danger/10 hover:text-danger transition-colors"
           title="退出登录"
         >
@@ -106,7 +108,6 @@ export function Topbar({
 
         <span className="w-px h-6 bg-border-subtle mx-1" />
 
-        {/* 自定义窗口控制（替代原生标题栏） */}
         <WindowControls />
       </div>
 
@@ -116,7 +117,7 @@ export function Topbar({
           <div
             ref={menuRef}
             style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
-            className="w-56 rounded-xl border border-border-subtle glass p-1.5 z-[1000] shadow-2xl shadow-black/40"
+            className="w-56 rounded-xl border border-border-subtle menu-popover p-1.5 z-[1000] shadow-2xl shadow-black/40"
           >
             <MenuRow
               icon={<UserCircle size={16} />}
@@ -182,39 +183,5 @@ function MenuRow({
       <span className="text-content-dim">{icon}</span>
       {label}
     </button>
-  )
-}
-
-/** 自定义窗口按钮：最小化 / 最大化 / 关闭（替代难看的原生标题栏） */
-function WindowControls() {
-  const win = getCurrentWindow()
-  const guard = (fn: () => Promise<unknown>) => (e: React.MouseEvent) => {
-    e.stopPropagation()
-    fn().catch(() => {})
-  }
-  return (
-    <div className="flex items-center gap-1">
-      <button
-        onClick={guard(() => win.minimize())}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-white/10 hover:text-content transition-colors"
-        title="最小化"
-      >
-        <Minus size={16} />
-      </button>
-      <button
-        onClick={guard(() => win.toggleMaximize())}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-white/10 hover:text-content transition-colors"
-        title="最大化"
-      >
-        <Square size={13} />
-      </button>
-      <button
-        onClick={guard(() => win.close())}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-danger/15 hover:text-danger transition-colors"
-        title="关闭（最小化到托盘）"
-      >
-        <X size={16} />
-      </button>
-    </div>
   )
 }

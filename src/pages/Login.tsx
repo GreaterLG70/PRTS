@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { User, Lock, ArrowRight, WifiOff } from 'lucide-react'
 import { useAppStore } from '../store'
 import { Button } from '../components/ui'
+import { WindowControls } from '../components/WindowControls'
 import { rust } from '../lib/rust'
 import { login as wsLogin, register as wsRegister, getProfile, bindClient } from '../lib/ws'
 import { savePassword, loadPassword, clearPassword } from '../lib/credential'
@@ -100,6 +101,17 @@ export function Login() {
 
   return (
     <div className="relative h-full w-full grid-bg flex items-center justify-center overflow-hidden">
+      {/* 顶部拖拽条：无边框窗口靠它移动；右端为自定义窗口控制（最小化/最大化/关闭） */}
+      <div
+        className="absolute top-0 left-0 right-0 h-11 flex items-center justify-between px-4 z-20 select-none"
+        data-tauri-drag-region
+      >
+        <span className="text-sm font-medium text-content-dim" data-tauri-drag-region>
+          PRTS 控制台
+        </span>
+        <WindowControls />
+      </div>
+
       <div className="absolute -top-40 -left-40 w-96 h-96 rounded-full bg-accent/20 blur-[120px]" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-accent-2/20 blur-[120px]" />
 

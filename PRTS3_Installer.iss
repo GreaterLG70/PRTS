@@ -8,17 +8,17 @@
 ; ---------- 应用信息 ----------
 AppName=PRTS
 AppId=PRTS3
-AppVersion=3.0.4
-AppVerName=PRTS 3.0.4
+AppVersion=3.0.7
+AppVerName=PRTS 3.0.7
 AppPublisher=牧歌
 AppPublisherURL=https://survoid.top
 AppSupportURL=https://survoid.top
 AppUpdatesURL=https://survoid.top
 AppCopyright=Copyright (C) 2026 牧歌
-VersionInfoVersion=3.0.4.0
+VersionInfoVersion=3.0.7.0
 VersionInfoCompany=survoid.top
 VersionInfoProductName=PRTS
-VersionInfoProductVersion=3.0.4.0
+VersionInfoProductVersion=3.0.7.0
 
 ; ---------- 安装目录与开始菜单 ----------
 DefaultDirName={localappdata}\PRTS
@@ -29,7 +29,7 @@ DisableReadyPage=no
 
 ; ---------- 输出 ----------
 OutputDir=installer_output
-OutputBaseFilename=PRTS_Setup_v3.0.4
+OutputBaseFilename=PRTS_Setup_v3.0.7
 Compression=lzma2
 SolidCompression=yes
 
@@ -50,7 +50,7 @@ ArchitecturesAllowed=x64os
 
 [Languages]
 ; 简体中文（主语言，安装界面默认中文）
-Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chinesesimp"; MessagesFile: "ChineseSimplified.isl"
 ; 英文（备选，用户可在安装时切换）
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
@@ -76,16 +76,20 @@ Source: "resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recurses
 ; 指向此目录，强制使用自带运行时而非系统那份——使精简版/盗版 Windows（系统无 WebView2）也能渲染界面。
 Source: "src-tauri\webview2-runtime\*"; DestDir: "{app}\webview2-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; 前端 dist（Tauri 启动时读取 frontendDist="dist" 加载 index.html，相对 exe 目录即 {app}\dist）。
+; 重要：必须打入安装包！否则 Tauri 找不到前端资源会直接空白/失败（devUrl 已移除，不再静默回退 localhost）。
+Source: "dist\*"; DestDir: "{app}\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
+
 [Dirs]
 ; 日志目录（安装时预先创建，运行时由程序写入日志，卸载时一并清理）
 Name: "{app}\logs"
 
 [Icons]
-; 开始菜单快捷方式
-Name: "{group}\PRTS"; Filename: "{app}\PRTS.exe"; IconFilename: "{app}\PRTS.exe"; Comment: "PRTS 远程控制工具"
+; 开始菜单快捷方式（WorkingDir={app} 保证启动目录即安装目录，frontendDist="dist" 能正确解析到 {app}\dist）
+Name: "{group}\PRTS"; Filename: "{app}\PRTS.exe"; WorkingDir: "{app}"; IconFilename: "{app}\PRTS.exe"; Comment: "PRTS 远程控制工具"
 Name: "{group}\卸载 PRTS"; Filename: "{uninstallexe}"
 ; 桌面快捷方式（仅当用户勾选时创建）
-Name: "{commondesktop}\PRTS"; Filename: "{app}\PRTS.exe"; IconFilename: "{app}\PRTS.exe"; Comment: "PRTS 远程控制工具"; Tasks: desktopicon
+Name: "{commondesktop}\PRTS"; Filename: "{app}\PRTS.exe"; WorkingDir: "{app}"; IconFilename: "{app}\PRTS.exe"; Comment: "PRTS 远程控制工具"; Tasks: desktopicon
 
 [Run]
 ; 安装完成后可选立即启动
@@ -97,3 +101,4 @@ Type: filesandordirs; Name: "{app}\logs"
 Type: filesandordirs; Name: "{app}\resources"
 ; 卸载时一并移除自包含的 WebView2 运行时（约数百 MB），避免残留
 Type: filesandordirs; Name: "{app}\webview2-runtime"
+; 注意：dist 是运行时必需资源（前端 bundle），卸载时不应删除，避免下次升级时丢失

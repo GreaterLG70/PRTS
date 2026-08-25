@@ -16,6 +16,10 @@ use tauri::{AppHandle, Emitter, Manager};
 /// 桌面（windows_subsystem）程序每次 spawn cmd.exe / reg.exe 都会闪一下黑框，
 /// 清理临时文件时每个被拒文件各弹一次 → 疯狂闪烁。此标志彻底消除该问题。
 const CREATE_NO_WINDOW: u32 = 0x08000000;
+/// Win32 标志：让新进程脱离父进程（成为独立进程树根）。
+/// 自动更新时必须用它启动 Inno，否则 Inno 作为 PRTS 的子进程，会反过来尝试关闭
+/// PRTS（/CLOSEAPPLICATIONS），与 PRTS 阻塞等待形成父子死锁，导致 exe 句柄无法释放。
+const DETACHED_PROCESS: u32 = 0x00000008;
 
 use sysinfo::{System, ProcessesToUpdate, ProcessRefreshKind, Networks};
 
@@ -674,6 +678,9 @@ struct AppConfig {
     log_level: String,
     app_name: String,
     update_url: String,
+    /// 开启后检测到新版本时自动下载并安装（无需用户点「立即更新」）。
+    /// config.ini 写 `auto_update=1` 启用；默认关闭（弹窗询问）。
+    auto_update: bool,
 }
 
 static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
@@ -686,6 +693,7 @@ fn load_config() -> AppConfig {
         log_level: "info".into(),
         app_name: "PRTS".into(),
         update_url: "https://survoid.top/prts-web/update.json".into(),
+        auto_update: false,
     };
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -707,6 +715,7 @@ fn load_config() -> AppConfig {
                             "log_level" => cfg.log_level = v,
                             "app_name" => cfg.app_name = v,
                             "update_url" => cfg.update_url = v,
+                            "auto_update" => cfg.auto_update = v == "1" || v.eq_ignore_ascii_case("true"),
                             _ => {}
                         }
                     }
@@ -884,83 +893,351 @@ async fn check_update() -> Option<UpdateInfo> {
 
 #[tauri::command]
 async fn download_and_update(app: AppHandle, url: String) -> Result<(), String> {
+    let tmp = std::env::temp_dir().join("prts_update.exe");
+    // 最多重试 3 次，应对短暂网络抖动 / 连接被重置导致的「下到一半失败」
+    let mut last_err = String::new();
+    for attempt in 1..=3u32 {
+        match do_download(&app, &url, &tmp).await {
+            Ok(()) => break,
+            Err(e) => {
+                last_err = e;
+                let _ = app.emit(
+                    "update_progress",
+                    serde_json::json!({ "phase": "retry", "attempt": attempt, "error": last_err }),
+                );
+                if attempt == 3 {
+                    return Err(last_err);
+                }
+                std::thread::sleep(Duration::from_secs(2));
+            }
+        }
+    }
+
+    // 目标安装目录 = 当前 exe 所在目录（支持用户自定义安装路径的原地更新）。
+    // 关键：把 Windows「长路径前缀」\\?\ 剥掉，否则传给 Inno Setup 后它会因路径含 ? 字符报
+    // 「文件夹名称不能包含下列字符」错误（Inno Setup 不识别 \\?\ 前缀里的 ?）。
+    // 同时保证尾部不含反斜杠（Inno Setup 对带反斜杠的 /DIR= 值在某些版本下会触发同样的判定）。
+    let dir_raw = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|p| p.to_string_lossy().to_string()))
+        .ok_or_else(|| "无法定位安装目录".to_string())?;
+    let dir = dir_raw
+        .strip_prefix(r"\\?\")
+        .unwrap_or(&dir_raw)
+        .trim_end_matches(|c| c == '\\' || c == '/')
+        .to_string();
+
+    // 允许本进程被关闭（托盘逻辑默认拦截窗口关闭，这里放开，便于下方自行退出）。
+    ALLOW_EXIT.store(true, Ordering::Relaxed);
+
+    append_log(&format!(
+        "[PRTS] 自动更新执行安装: dir='{}' tmp='{}'",
+        dir,
+        tmp.display(),
+    ));
+    let _ = app.emit(
+        "update_progress",
+        serde_json::json!({ "phase": "install" }),
+    );
+
+    // 关键修复（此前「闪退但旧版仍在」的根因）：
+    // 旧逻辑用 Command::status() 阻塞等待 Inno —— 而 Inno 的 /CLOSEAPPLICATIONS 又要关掉
+    // PRTS（它的父进程）。父子互相卡死：PRTS 来不及释放 F:\PRTS\PRTS.exe 句柄 → Inno 复制
+    // 文件失败（手动单独运行更新包、PRTS 未运行却能成功，正是这一竞态的佐证）。
+    // 新逻辑：以「分离进程(DETACHED) + 非阻塞(spawn)」启动 Inno，由 PRTS 自己退出，
+    // 彻底释放 exe 句柄交给 Inno 覆盖；安装完成后的自动重启改由 Inno 的 [Run] 段完成（见 .iss）。
+    let args: Vec<String> = vec![
+        "/SP-".into(),
+        "/VERYSILENT".into(),
+        "/NORESTART".into(),
+        "/NOICONS".into(),
+        "/TASK=".into(),
+        format!("/DIR={}", dir),
+    ];
+
+    match Command::new(&tmp)
+        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
+        .args(&args)
+        .spawn()
+    {
+        Ok(_child) => {
+            // 分离进程(DETACHED_PROCESS)已独立拉起，不依赖父进程存活，故无需等待。
+            // 立即退出本进程、第一时间释放 F:\PRTS\PRTS.exe 句柄，交给独立运行的 Inno
+            // 完成覆盖安装 —— 这样从根上消除「父子进程抢 exe 句柄」的竞态（旧 .status() 阻塞
+            // 正是同一竞态的另一种表现）。装完后由 Inno 的 [Run] 段自动重启新版本。
+            let _ = app.emit(
+                "update_progress",
+                serde_json::json!({ "phase": "restarting" }),
+            );
+            app.exit(0);
+        }
+        Err(e) => {
+            ALLOW_EXIT.store(false, Ordering::Relaxed);
+            return Err(format!("启动更新程序失败: {}", e));
+        }
+    }
+    Ok(())
+}
+
+/// 实际下载：流式写入临时文件，并按时间节流（约每 250ms）向前端推送进度，
+/// 附带瞬时下载速度（bytes/s）。高频 emit 会拖垮 Tauri 事件循环、使下载变慢甚至超时，
+/// 因此这里必须节流——这正是此前「200MB 下载极慢且下到一半失败」的根因。
+async fn do_download(app: &AppHandle, url: &str, tmp: &std::path::Path) -> Result<(), String> {
+    // 关键修复：不再使用「整个请求的总超时」(旧值 180s)。
+    // 255MB 在慢速网络(≈380KB/s)下需 ~11 分钟，180s 一到就被掐断 → 表现为「下到 30% 就连接错误 / 自动重试」。
+    // 改为「每个 chunk 的读取超时」：只要数据还在流动（即便很慢）就不会中断；只有真·卡死 60s 无新数据才判超时。
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(180))
+        .read_timeout(Duration::from_secs(60))
         .user_agent("PRTS-Updater")
         .build()
         .map_err(|e| format!("初始化下载器失败: {}", e))?;
-    let resp = client
-        .get(&url)
+
+    // 断点续传：若上次重试中断已留下部分文件，从断点继续，而不是每次都从 0 重下
+    //（旧逻辑每次重试都从 0 开始，慢速网络下永远下不完）。
+    let resume_from: u64 = if tmp.exists() {
+        std::fs::metadata(tmp).map(|m| m.len()).unwrap_or(0)
+    } else {
+        0
+    };
+
+    // 续传则 append，否则从头开始（truncate）
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .append(resume_from > 0)
+        .truncate(resume_from == 0)
+        .open(tmp)
+        .map_err(|e| format!("无法打开临时文件: {}", e))?;
+
+    let req = if resume_from > 0 {
+        client
+            .get(url)
+            .header(reqwest::header::RANGE, format!("bytes={}-", resume_from))
+    } else {
+        client.get(url)
+    };
+    let resp = req
         .send()
         .await
         .map_err(|e| format!("连接更新服务器失败: {}", e))?;
-    let total = resp.content_length().unwrap_or(0);
-    let tmp = std::env::temp_dir().join("prts_update.exe");
-    let mut file = std::fs::File::create(&tmp).map_err(|e| format!("无法创建临时文件: {}", e))?;
+
+    // 处理服务器可能返回的状态码：
+    // - 206 Partial Content：续传成功，body 为剩余字节。
+    // - 200 OK：服务器忽略 Range 头，返回完整 body。temp 文件残留无意义，truncate 后从头写。
+    // - 416 Range Not Satisfiable：请求范围超出文件大小（如服务器已切换到更小的更新包）。
+    //   此时 temp 文件是旧的、大于当前文件的残留，删除后从头下载。
+    let (total, downloaded_start) = if resp.status() == reqwest::StatusCode::PARTIAL_CONTENT {
+        let remain = resp.content_length().unwrap_or(0);
+        (resume_from + remain, resume_from)
+    } else if resp.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
+        // 服务端文件比本地 temp 文件小（或不同），删掉旧的从头下。
+        drop(file);
+        let _ = std::fs::remove_file(tmp);
+        file = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(tmp)
+            .map_err(|e| format!("无法重置临时文件: {}", e))?;
+        // 服务器既然拒绝了我们的续传，说明它不支持 Range，
+        // 重新发起一次普通 GET（不用 Range 头）拿完整文件。
+        let retry_resp = client
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| format!("连接更新服务器失败(重试): {}", e))?;
+        if !retry_resp.status().is_success() {
+            return Err(format!(
+                "下载失败：服务器返回 HTTP {}",
+                retry_resp.status().as_u16()
+            ));
+        }
+        let total = retry_resp.content_length().unwrap_or(0);
+        // 替换 resp 流，让后续循环读 retry_resp 的 body
+        // （没法直接替换 resp 变量——下面改用一次性读取整个 body 简化逻辑）
+        let bytes = retry_resp
+            .bytes()
+            .await
+            .map_err(|e| format!("下载内容失败: {}", e))?;
+        use std::io::Write;
+        file.write_all(&bytes).map_err(|e| format!("写入失败: {}", e))?;
+        let downloaded = bytes.len() as u64;
+        let _ = app.emit(
+            "update_progress",
+            serde_json::json!({
+                "phase": "download",
+                "downloaded": downloaded,
+                "total": total.max(downloaded),
+                "speed": 0.0,
+            }),
+        );
+        drop(file);
+        return Ok(());
+    } else {
+        let total = resp.content_length().unwrap_or(0);
+        // 之前以 append 模式打开，这里重新以 truncate 打开以保证从头写
+        drop(file);
+        file = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(tmp)
+            .map_err(|e| format!("无法重置临时文件: {}", e))?;
+        (total, 0u64)
+    };
+
     use std::io::Write;
-    let mut downloaded: u64 = 0;
+    let mut downloaded = downloaded_start;
     let mut stream = resp.bytes_stream();
+    let mut last_emit = Instant::now();
+    let mut last_downloaded: u64 = downloaded_start;
+    let mut last_speed: f64 = 0.0;
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| format!("下载中断: {}", e))?;
         file.write_all(chunk.as_ref()).map_err(|e| format!("写入失败: {}", e))?;
         downloaded += chunk.len() as u64;
-        let _ = app.emit(
-            "update_progress",
-            serde_json::json!({ "phase": "download", "downloaded": downloaded, "total": total }),
-        );
+        let now = Instant::now();
+        let dt = now.duration_since(last_emit).as_secs_f64();
+        // 节流：每 250ms 或下载完成时 emit 一次，顺带算瞬时速度
+        if dt >= 0.25 || (total > 0 && downloaded >= total) {
+            let speed = if dt > 0.0 {
+                (downloaded - last_downloaded) as f64 / dt
+            } else {
+                last_speed
+            };
+            last_speed = speed;
+            let _ = app.emit(
+                "update_progress",
+                serde_json::json!({
+                    "phase": "download",
+                    "downloaded": downloaded,
+                    "total": total,
+                    "speed": speed,
+                }),
+            );
+            last_emit = now;
+            last_downloaded = downloaded;
+        }
     }
     drop(file);
-
-    // 目标安装目录 = 当前 exe 所在目录（支持用户自定义安装路径的原地更新）
-    let dir = std::env::current_exe()
-        .ok()
-        .and_then(|e| e.parent().map(|p| p.to_string_lossy().to_string()))
-        .ok_or_else(|| "无法定位安装目录".to_string())?;
-
-    // 允许本进程被关闭：否则「关闭窗口→最小化托盘」逻辑会拦截 Inno 的关闭请求，
-    // 导致 PRTS.exe 仍被占用、无法被新版本覆盖。
-    ALLOW_EXIT.store(true, Ordering::Relaxed);
-
-    // 静默原地更新：Inno Setup 会关闭本程序、覆盖文件、并按 /RESTARTAPPLICATIONS 重启。
-    // 无需管理员权限（当前用户安装模式）。
-    let args: Vec<String> = vec![
-        "/VERYSILENT".into(),
-        "/CLOSEAPPLICATIONS".into(),
-        "/NORESTART".into(),
-        "/RESTARTAPPLICATIONS".into(),
-        format!("/DIR=\"{}\"", dir),
-    ];
-    let status = Command::new(&tmp)
-        .creation_flags(CREATE_NO_WINDOW)
-        .args(&args)
-        .status()
-        .map_err(|e| format!("启动更新程序失败: {}", e))?;
-
-    if !status.success() {
-        // 正常情况安装程序会接管并关闭本进程，不会走到这里
-        ALLOW_EXIT.store(false, Ordering::Relaxed);
-        return Err("更新程序异常退出，请手动下载安装包".to_string());
-    }
+    // 收尾保底发一次 100%
+    let _ = app.emit(
+        "update_progress",
+        serde_json::json!({
+            "phase": "download",
+            "downloaded": total.max(downloaded),
+            "total": total,
+            "speed": 0.0,
+        }),
+    );
     Ok(())
+}
+
+// ===================== WebView2 运行时保障（绿版/安装版通用） =====================
+// 返回 true 表示已找到可用运行时（自带或系统）；false 表示需要用户自行安装（已引导）。
+fn ensure_webview2() -> bool {
+    // 1) 自带固定版（安装包内置或绿版同目录手动放置）：强制使用，优先级最高。
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let fixed = dir.join("webview2-runtime");
+            if fixed.exists() && fixed.join("msedgewebview2.exe").exists() {
+                std::env::set_var("WEBVIEW2_BROWSER_EXE_FOLDER", &fixed);
+                let _ = append_log(&format!("[PRTS] 使用自带 WebView2 运行时: {}", fixed.display()));
+                return true;
+            }
+        }
+    }
+
+    // 2) 系统 Evergreen WebView2 Runtime：查微软官方注册表位置（含当前用户/系统两级）。
+    //    HKLM/HKCU 下 Microsoft\EdgeWebView\Application 的 pv 子键即已安装版本目录。
+    if system_webview2_present() {
+        let _ = append_log("[PRTS] 使用系统已安装的 WebView2 Runtime (Evergreen)");
+        return true;
+    }
+
+    // 3) 都没有：打开官方下载页 + 弹出引导，随后主流程退出。
+    let _ = append_log("[PRTS] 未检测到 WebView2，引导用户安装后退出");
+    let download_url = "https://developer.microsoft.com/zh-cn/microsoft-edge/webview2/#download-section";
+    // 用系统默认浏览器打开下载页（不影响 Tauri 窗口，因为本进程即将退出）。
+    let _ = Command::new("cmd")
+        .creation_flags(CREATE_NO_WINDOW)
+        .args(["/c", "start", "", download_url])
+        .status();
+    show_webview2_missing_dialog(download_url);
+    false
+}
+
+/// 检测系统是否已安装 Evergreen WebView2 Runtime（查注册表 pv 键是否存在）。
+/// 检测系统是否已安装 Evergreen WebView2 Runtime（查多个注册表位置，覆盖 WOW64/Evergreen/User 路径）。
+/// 任一命中即视为已安装——避免不同发行/打包方式造成的检测盲区。
+fn system_webview2_present() -> bool {
+    // 注意：EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5} 的 pv 值就是版本号字符串。
+    // 该 GUID 是 WebView2 Runtime 在 EdgeUpdate 中的固定 ID，覆盖绝大多数安装方式（含 Evergreen Bootstrapper）。
+    const KEYS: &[&str] = &[
+        // 标准 / 系统范围（32 位注册表，32 位/64 位应用均可见）
+        r"HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+        // 标准 64 位注册表位置
+        r"HKLM\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+        // 当前用户安装（早期 Evergreen 用户级安装会写到这）
+        r"HKCU\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+        // 一些老版本（Edge WebView 应用注册表位置）
+        r"HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeWebView\Applications",
+        r"HKLM\SOFTWARE\Microsoft\EdgeWebView\Applications",
+        r"HKCU\SOFTWARE\Microsoft\EdgeWebView\Applications",
+    ];
+    for key in KEYS {
+        if let Ok(o) = Command::new("reg")
+            .args(["query", key])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+        {
+            if o.status.success()
+                && !String::from_utf8_lossy(&o.stdout).contains("ERROR")
+                && !String::from_utf8_lossy(&o.stdout).trim().is_empty()
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// 弹出「缺少 WebView2」引导对话框（用系统 MessageBox，不依赖 Tauri 窗口）。
+fn show_webview2_missing_dialog(download_url: &str) {
+    use std::ptr;
+    use winapi::um::winuser::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
+    let text = format!(
+        "PRTS 需要 Microsoft Edge WebView2 运行时才能显示界面。\n\n\
+         已为你打开官方下载页面：\n{}\n\n\
+         请点击「下载 Evergreen 独立安装程序 (x64)」，运行安装后重新启动 PRTS。\n\
+         （大多数 Windows 10/11 已自带，若未安装多半是精简版/定制系统。）",
+        download_url
+    );
+    let title = "PRTS 缺少 WebView2 运行时";
+    let to_wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let _ = unsafe {
+        MessageBoxW(
+            ptr::null_mut(),
+            to_wide(&text).as_ptr(),
+            to_wide(title).as_ptr(),
+            MB_ICONINFORMATION | MB_OK,
+        )
+    };
 }
 
 // ===================== 入口 =====================
 
 fn main() {
-    // 自包含 WebView2：若安装目录自带 webview2-runtime 文件夹（由安装包打包），
-    // 则通过微软官方环境变量强制 WebView2 使用它，而不是系统的那份。
-    // 这样在精简版/盗版 Windows（系统无 WebView2 或被禁用）上也能正常渲染界面。
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let fixed = dir.join("webview2-runtime");
-            if fixed.exists() {
-                std::env::set_var("WEBVIEW2_BROWSER_EXE_FOLDER", &fixed);
-                let _ = append_log(&format!(
-                    "[PRTS] 使用自带 WebView2 运行时: {}",
-                    fixed.display()
-                ));
-            }
-        }
+    // WebView2 运行时保障（三级兜底）：
+    //   1) 安装目录自带 webview2-runtime/（安装包内置）→ 强制使用该固定版；
+    //   2) 否则查系统是否已安装 Evergreen WebView2 Runtime → 用系统那份；
+    //   3) 都没有 → 打开微软官方下载页 + 弹出引导说明，随后退出，绝不黑屏。
+    // 同一份 exe 因此既能随安装包「自包含运行」，也能作为「绿色版」在已装系统运行时的机器上免安装使用。
+    let webview_ok = ensure_webview2();
+    if !webview_ok {
+        // 引导页已在 ensure_webview2 内打开；给系统浏览器留几秒拉起，然后退出。
+        std::thread::sleep(Duration::from_secs(3));
+        std::process::exit(2);
     }
 
     tauri::Builder::default()
