@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { useAppStore } from './store'
 import { Login } from './pages/Login'
@@ -39,6 +39,24 @@ export default function App() {
   // 自动更新开关：来自安装目录 config.ini 的 auto_update（保留读取，但更新需用户手动点「立即更新」）
   const [autoUpdate, setAutoUpdate] = useState(false)
 
+  // 下载源选择：用户可切换「国内服务器 / GitHub」。偏好持久化到 localStorage。
+  const [dlSourceIdx, setDlSourceIdx] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('prts_dl_source'))
+    return Number.isFinite(saved) && saved >= 0 ? saved : 0
+  })
+  // 由后端下发的镜像源构建可选下载源列表（国内服务器 + 各镜像）
+  const updateSources = useMemo<{ name: string; url: string }[]>(() => {
+    if (!update) return []
+    const list: { name: string; url: string }[] = []
+    if (update.installerUrl) list.push({ name: '国内服务器', url: update.installerUrl })
+    for (const m of update.mirrors ?? []) {
+      if (m.url && !list.some((x) => x.url === m.url)) {
+        list.push({ name: m.name || m.url, url: m.url })
+      }
+    }
+    return list
+  }, [update])
+
   // 把主题写到 <html data-theme>，并持久化，切换即时生效
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -75,17 +93,21 @@ export default function App() {
   // 监听后端下载进度（含瞬时速度 speed，单位 bytes/s），驱动进度条与速度显示
   useEffect(() => {
     let un: UnlistenFn | undefined
-    listen<{ phase: string; downloaded: number; total: number; speed: number; attempt?: number }>(
+    listen<{ phase: string; downloaded: number; total: number; speed: number; attempt?: number; source?: number }>(
       'update_progress',
       (e) => {
-        const { phase, downloaded, total, speed, attempt } = e.payload
+        const { phase, downloaded, total, speed, attempt, source } = e.payload
         setDlTotal(total)
         if (total > 0) setDlPct(Math.min(1, downloaded / total))
         else setDlPct(0)
         setDlSpeed(speed || 0)
         if (phase === 'install') setDlPct(1)
-        if (phase === 'retry' && attempt) {
-          setUpdateError(`网络中断，正在自动重试（第 ${attempt}/3 次），将从断点继续下载…`)
+        if (phase === 'retry') {
+          const srcHint =
+            source && source > 1 ? `，正自动切换到备用下载源（${source}）` : ''
+          setUpdateError(
+            `网络中断，正在自动重试（第 ${attempt ?? 0}/3 次）${srcHint}，将从断点继续下载…`,
+          )
         }
       },
     )
@@ -100,11 +122,18 @@ export default function App() {
 
   const startUpdate = async () => {
     if (!update) return
+    const list = updateSources
+    if (list.length === 0) return
+    const sel = Math.min(Math.max(dlSourceIdx, 0), list.length - 1)
+    // 把用户选中的源排到最前，其余作为自动回退备用源
+    const ordered = [list[sel].url, ...list.filter((_, i) => i !== sel).map((s) => s.url)]
+    localStorage.setItem('prts_dl_source', String(sel))
     setUpdating(true)
     setDlPct(0)
+    setUpdateError(null)
     try {
       // 正常情况：安装程序接管并关闭本进程，此 await 不会再返回
-      await rust.downloadAndUpdate(update.installerUrl)
+      await rust.downloadAndUpdate(ordered)
     } catch (e) {
       setUpdating(false)
       setUpdate(null)
@@ -177,6 +206,34 @@ export default function App() {
             <div className="mt-4 max-h-40 overflow-y-auto text-sm text-content-dim leading-relaxed whitespace-pre-line rounded-xl bg-white/5 p-3 border border-border-subtle">
               {update.notes || '本次更新包含若干改进与修复。'}
             </div>
+
+            {!updating && updateSources.length > 1 && (
+              <div className="mt-4">
+                <div className="text-xs text-content-faint mb-2">选择下载源</div>
+                <div className="flex gap-2">
+                  {updateSources.map((s, i) => (
+                    <button
+                      key={s.url}
+                      onClick={() => setDlSourceIdx(i)}
+                      className={`flex-1 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
+                        dlSourceIdx === i
+                          ? 'bg-accent/15 border-accent text-accent'
+                          : 'bg-white/5 border-border-subtle text-content-dim hover:bg-white/10'
+                      }`}
+                    >
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 text-xs text-content-faint leading-relaxed">
+                  {updateSources[Math.min(Math.max(dlSourceIdx, 0), updateSources.length - 1)]?.url.includes(
+                    'github.com',
+                  )
+                    ? 'GitHub 完整版安装包（自含 WebView2 运行时，适用性最广，但体积较大）'
+                    : '国内服务器（小更新包，下载速度最快，需本机已安装 WebView2）'}
+                </div>
+              </div>
+            )}
 
             {updating ? (
               <div className="mt-5">

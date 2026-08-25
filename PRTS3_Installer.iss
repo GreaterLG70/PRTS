@@ -8,17 +8,17 @@
 ; ---------- 应用信息 ----------
 AppName=PRTS
 AppId=PRTS3
-AppVersion=3.0.7
-AppVerName=PRTS 3.0.7
+AppVersion=3.0.9
+AppVerName=PRTS 3.0.9
 AppPublisher=牧歌
 AppPublisherURL=https://survoid.top
 AppSupportURL=https://survoid.top
 AppUpdatesURL=https://survoid.top
 AppCopyright=Copyright (C) 2026 牧歌
-VersionInfoVersion=3.0.7.0
+VersionInfoVersion=3.0.9.0
 VersionInfoCompany=survoid.top
 VersionInfoProductName=PRTS
-VersionInfoProductVersion=3.0.7.0
+VersionInfoProductVersion=3.0.9.0
 
 ; ---------- 安装目录与开始菜单 ----------
 DefaultDirName={localappdata}\PRTS
@@ -29,7 +29,7 @@ DisableReadyPage=no
 
 ; ---------- 输出 ----------
 OutputDir=installer_output
-OutputBaseFilename=PRTS_Setup_v3.0.7
+OutputBaseFilename=PRTS_Setup_v3.0.9
 Compression=lzma2
 SolidCompression=yes
 

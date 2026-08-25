@@ -806,6 +806,13 @@ fn append_log(line: &str) {
 // （前提是安装程序采用「当前用户」模式，见 PRTS3_Installer.iss 的 PrivilegesRequired=lowest）。
 // 清单与安装包需由部署方托管到 update_url 指向的地址（如 https://survoid.top/prts-web/）。
 
+#[derive(Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+struct Mirror {
+    name: String,
+    url: String,
+}
+
 #[derive(Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct UpdateManifest {
@@ -816,6 +823,8 @@ struct UpdateManifest {
     installer_url: String,
     #[serde(default)]
     mandatory: bool,
+    #[serde(default)]
+    mirrors: Vec<Mirror>,
 }
 
 #[derive(Serialize, Clone)]
@@ -826,6 +835,7 @@ struct UpdateInfo {
     pub_date: String,
     installer_url: String,
     mandatory: bool,
+    mirrors: Vec<Mirror>,
 }
 
 /// 把 "3.0.1" / "3.0.1-beta" 解析为数值段 [3,0,1]（忽略预发布/构建后缀与空段）
@@ -888,29 +898,49 @@ async fn check_update() -> Option<UpdateInfo> {
         pub_date: manifest.pub_date,
         installer_url: manifest.installer_url,
         mandatory: manifest.mandatory,
+        mirrors: manifest.mirrors,
     })
 }
 
 #[tauri::command]
-async fn download_and_update(app: AppHandle, url: String) -> Result<(), String> {
+async fn download_and_update(app: AppHandle, urls: Vec<String>) -> Result<(), String> {
+    if urls.is_empty() {
+        return Err("未提供任何下载地址".into());
+    }
+    // 临时文件固定路径：所有下载源复用到同一文件，便于「源间切换」时直接覆盖、不重复占空间。
     let tmp = std::env::temp_dir().join("prts_update.exe");
-    // 最多重试 3 次，应对短暂网络抖动 / 连接被重置导致的「下到一半失败」
+    // 依次尝试各下载源（前端已按「用户首选 + 其余备用」排序」）；每个源内部最多重试 3 次，
+    // 应对短暂网络抖动 / 连接被重置导致的「下到一半失败」。某源连续 3 次失败则自动切下一个源。
     let mut last_err = String::new();
-    for attempt in 1..=3u32 {
-        match do_download(&app, &url, &tmp).await {
-            Ok(()) => break,
-            Err(e) => {
-                last_err = e;
-                let _ = app.emit(
-                    "update_progress",
-                    serde_json::json!({ "phase": "retry", "attempt": attempt, "error": last_err }),
-                );
-                if attempt == 3 {
-                    return Err(last_err);
+    let mut downloaded = false;
+    for (src_idx, src_url) in urls.iter().enumerate() {
+        for attempt in 1..=3u32 {
+            match do_download(&app, src_url.as_str(), &tmp).await {
+                Ok(()) => {
+                    downloaded = true;
+                    break;
                 }
-                std::thread::sleep(Duration::from_secs(2));
+                Err(e) => {
+                    last_err = format!("下载源[{}] 第{}次失败: {}", src_idx + 1, attempt, e);
+                    let _ = app.emit(
+                        "update_progress",
+                        serde_json::json!({ "phase": "retry", "source": src_idx + 1, "attempt": attempt, "error": last_err }),
+                    );
+                    if attempt < 3 {
+                        std::thread::sleep(Duration::from_secs(2));
+                    }
+                }
             }
         }
+        if downloaded {
+            break;
+        }
+        // 切到下一个源前，删掉可能残留的半截文件，避免续传误用错误来源的字节。
+        let _ = std::fs::remove_file(&tmp);
+    }
+
+    if !downloaded {
+        return Err(last_err);
     }
 
     // 目标安装目录 = 当前 exe 所在目录（支持用户自定义安装路径的原地更新）。

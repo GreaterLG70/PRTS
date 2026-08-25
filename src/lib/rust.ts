@@ -52,6 +52,12 @@ export interface NetworkStats {
   total_transmitted: number
 }
 
+/** 可选的下载镜像源（与 src-tauri/src/main.rs 的 Mirror 对应） */
+export interface Mirror {
+  name: string
+  url: string
+}
+
 /** 远端版本清单解析结果（与 src-tauri/src/main.rs 的 UpdateInfo 对应） */
 export interface UpdateInfo {
   version: string
@@ -59,6 +65,7 @@ export interface UpdateInfo {
   pubDate: string
   installerUrl: string
   mandatory: boolean
+  mirrors: Mirror[]
 }
 
 // ===================== 封装：所有本地功能命令 =====================
@@ -92,6 +99,7 @@ export const rust = {
   readAsset: (name: string) => invoke<string>('read_asset', { name }),
   // 启动静默检查更新：无网络/无新版时返回 null（界面不显示任何东西）
   checkUpdate: () => invoke<UpdateInfo | null>('check_update'),
-  // 下载并静默原地更新（拉起 Inno Setup 安装程序接管，随后本进程退出）
-  downloadAndUpdate: (url: string) => invoke<void>('download_and_update', { url }),
+  // 下载并静默原地更新（拉起 Inno Setup 安装程序接管，随后本进程退出）。
+  // urls：按「用户首选 + 其余备用」排序的下载地址列表，后端依次尝试，某源失败自动切下一源。
+  downloadAndUpdate: (urls: string[]) => invoke<void>('download_and_update', { urls }),
 }

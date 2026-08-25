@@ -36,3 +36,23 @@ config.ini
 *.njsproj
 *.sln
 *.sw?
+
+# 部署脚本（含服务器密码 / 私有凭据，绝不入库）
+gitee_release.py
+github_release.py
+make_green.py
+push_release.py
+server_ls.py
+server_clean.py
+
+# 调试 / 构建临时产物（非交付物）
+build_release.bat
+build_native.sh
+build_node.cjs
+install_log.txt
+cb_test.log
+cargo_*.log
+green_build/
+proof/
+__pycache__/
+PRTS_Green_v3.0.*.zip
