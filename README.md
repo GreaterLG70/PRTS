@@ -97,6 +97,6 @@ update_url = https://your-domain/update.json
 
 ## License
 
-仅为我搭了底层之后AI接手后的版本，如果有任何问题都不是我的问题，骂GLM5.2即可，别压力我
+仅为我搭了底层之后AI接手后的版本
 
 私有项目。
