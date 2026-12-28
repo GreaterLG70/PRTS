@@ -1,7 +1,11 @@
 {
-  "version": "3.0.3",
-  "notes": "重要：安装包现已自包含 WebView2 固定版运行时，程序不再依赖系统预装的 WebView2——精简版 / 非正版 Windows（系统无 WebView2 或被禁用）也能正常渲染界面。\n修复：PRTS.exe 高 CPU 占用（sysinfo 改为轻量刷新）。\n优化：概览与网络页轮询频率调慢。\n新增：启动时静默检查更新，有新版弹窗询问；用户本地免管理员一键原地更新。",
-  "pub_date": "2026-08-07T00:00:00Z",
-  "installer_url": "https://survoid.top/prts-web/PRTS_Setup_v3.0.3.exe",
+  "version": "3.0.10",
+  "notes": "PRTS 3.0.10（更新功能重做）：修复更新弹窗从未触发的根因（服务器清单版本停留在 3.0.8）；新增安装包 SHA256 完整性校验，不匹配自动删包换源重试；新增更新检查双通道，服务器清单失效自动回退 GitHub Releases API；安装包双源托管（国内服务器 + GitHub）互为备份。",
+  "pubDate": "2026-12-29T00:10:00Z",
+  "installerUrl": "https://survoid.top/prts-web/PRTS_Setup_v3.0.10.exe",
+  "sha256": "45c70689984479e0b06f2895d096742e91d2bc2c4d03edf822ae575f8f05128c",
+  "mirrors": [
+    { "name": "GitHub", "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.0.10/PRTS_Setup_v3.0.10.exe" }
+  ],
   "mandatory": false
 }
