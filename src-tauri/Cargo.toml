@@ -1,6 +1,6 @@
 [package]
 name = "prts_v3"
-version = "3.0.9"
+version = "3.0.10"
 description = "PRTS 3.0 - 远程控制与管理工具"
 authors = ["survoid"]
 edition = "2021"
@@ -22,6 +22,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 winapi = { version = "0.3", features = ["winuser"] }
 base64 = "0.22"
+sha2 = "0.10"
 
 [profile.release]
 panic = "abort"

@@ -916,6 +916,10 @@ struct UpdateManifest {
     mandatory: bool,
     #[serde(default)]
     mirrors: Vec<Mirror>,
+    /// 安装包 SHA256（参考 DeskBox 的完整性校验设计）：非空时下载完成后强制校验，
+    /// 不匹配则删除半截/被篡改文件并自动换源重试。旧清单无此字段时跳过校验（向后兼容）。
+    #[serde(default)]
+    sha256: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -927,6 +931,8 @@ struct UpdateInfo {
     installer_url: String,
     mandatory: bool,
     mirrors: Vec<Mirror>,
+    #[serde(default)]
+    sha256: String,
 }
 
 /// 把 "3.0.1" / "3.0.1-beta" 解析为数值段 [3,0,1]（忽略预发布/构建后缀与空段）
@@ -968,16 +974,18 @@ async fn check_update() -> Option<UpdateInfo> {
         Ok(c) => c,
         Err(_) => return None,
     };
-    // 任何网络/解析错误都静默忽略（不弹窗、不打扰），符合「启动时静默检查」的要求
+    // 任何网络/解析错误都静默忽略（不弹窗、不打扰），符合「启动时静默检查」的要求。
+    // 参考 DeskBox 的双通道设计：主清单（国内服务器）不可用时，自动回退 GitHub
+    // Releases latest API——即使服务器挂了/清单写错了，用户仍能收到更新提示。
     let manifest = match client.get(&url).send().await {
         Ok(r) => match r.error_for_status() {
             Ok(r) => match r.json::<UpdateManifest>().await {
                 Ok(m) => m,
-                Err(_) => return None,
+                Err(_) => return github_manifest_fallback(&client).await,
             },
-            Err(_) => return None,
+            Err(_) => return github_manifest_fallback(&client).await,
         },
-        Err(_) => return None,
+        Err(_) => return github_manifest_fallback(&client).await,
     };
     let current = env!("CARGO_PKG_VERSION");
     if !version_gt(&manifest.version, current) {
@@ -990,14 +998,72 @@ async fn check_update() -> Option<UpdateInfo> {
         installer_url: manifest.installer_url,
         mandatory: manifest.mandatory,
         mirrors: manifest.mirrors,
+        sha256: manifest.sha256,
+    })
+}
+
+/// GitHub Releases latest API 兜底通道：
+/// GET /releases/latest → tag_name（剥 v 前缀）作为版本，找名字以 PRTS_Setup_ 开头且 .exe
+/// 结尾的资产作为安装包地址。任何失败返回 None（保持静默，不打扰用户）。
+async fn github_manifest_fallback(client: &reqwest::Client) -> Option<UpdateInfo> {
+    const GH_LATEST: &str = "https://api.github.com/repos/GreaterLG70/PRTS/releases/latest";
+    let r = client
+        .get(GH_LATEST)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .ok()?;
+    let r = r.error_for_status().ok()?;
+    let v: serde_json::Value = r.json().await.ok()?;
+    let tag = v.get("tag_name")?.as_str()?.trim_start_matches('v').to_string();
+    if !version_gt(&tag, env!("CARGO_PKG_VERSION")) {
+        return None;
+    }
+    // 找完整安装包资产（PRTS_Setup_*.exe），优先最新命名
+    let assets = v.get("assets")?.as_array()?;
+    let installer = assets
+        .iter()
+        .filter_map(|a| {
+            let name = a.get("name")?.as_str()?;
+            if name.starts_with("PRTS_Setup_") && name.ends_with(".exe") {
+                a.get("browser_download_url")?.as_str().map(String::from)
+            } else {
+                None
+            }
+        })
+        .next()?;
+    let notes = v
+        .get("body")
+        .and_then(|b| b.as_str())
+        .unwrap_or("已发现新版本（信息来自 GitHub Releases）")
+        .chars()
+        .take(500)
+        .collect::<String>();
+    Some(UpdateInfo {
+        version: tag,
+        notes,
+        pub_date: String::new(),
+        installer_url: installer.clone(),
+        mandatory: false,
+        mirrors: vec![Mirror {
+            name: "GitHub".into(),
+            url: installer,
+        }],
+        sha256: String::new(), // GitHub 兜底通道暂无清单校验值
     })
 }
 
 #[tauri::command]
-async fn download_and_update(app: AppHandle, urls: Vec<String>) -> Result<(), String> {
+async fn download_and_update(
+    app: AppHandle,
+    urls: Vec<String>,
+    sha256: Option<String>,
+) -> Result<(), String> {
     if urls.is_empty() {
         return Err("未提供任何下载地址".into());
     }
+    // 清单提供的完整性校验值（可能为空 → 跳过校验，兼容旧清单）
+    let expected_sha = sha256.unwrap_or_default();
     // 临时文件固定路径：所有下载源复用到同一文件，便于「源间切换」时直接覆盖、不重复占空间。
     let tmp = std::env::temp_dir().join("prts_update.exe");
     // 依次尝试各下载源（前端已按「用户首选 + 其余备用」排序」）；每个源内部最多重试 3 次，
@@ -1008,8 +1074,41 @@ async fn download_and_update(app: AppHandle, urls: Vec<String>) -> Result<(), St
         for attempt in 1..=3u32 {
             match do_download(&app, src_url.as_str(), &tmp).await {
                 Ok(()) => {
-                    downloaded = true;
-                    break;
+                    // SHA256 完整性校验（参考 DeskBox）：清单提供校验值时强制比对，
+                    // 防止半截文件 / CDN 篡改 / 源与源之间不一致的包被静默安装。
+                    if !expected_sha.is_empty() {
+                        match file_sha256(&tmp) {
+                            Ok(actual) if actual.eq_ignore_ascii_case(&expected_sha) => {
+                                downloaded = true;
+                                break;
+                            }
+                            Ok(actual) => {
+                                last_err = format!(
+                                    "下载源[{}] 第{}次校验失败: sha256 不匹配（期望 {}, 实际 {}）",
+                                    src_idx + 1,
+                                    attempt,
+                                    &expected_sha[..expected_sha.len().min(16)],
+                                    &actual[..actual.len().min(16)],
+                                );
+                                let _ = app.emit(
+                                    "update_progress",
+                                    serde_json::json!({
+                                        "phase": "retry", "source": src_idx + 1,
+                                        "attempt": attempt, "error": last_err,
+                                    }),
+                                );
+                                // 校验不过的文件一律删除，续传字节不可信
+                                let _ = std::fs::remove_file(&tmp);
+                            }
+                            Err(e) => {
+                                last_err = format!("下载源[{}] 校验出错: {}", src_idx + 1, e);
+                                let _ = std::fs::remove_file(&tmp);
+                            }
+                        }
+                    } else {
+                        downloaded = true;
+                        break;
+                    }
                 }
                 Err(e) => {
                     last_err = format!("下载源[{}] 第{}次失败: {}", src_idx + 1, attempt, e);
@@ -1098,6 +1197,23 @@ async fn download_and_update(app: AppHandle, urls: Vec<String>) -> Result<(), St
         }
     }
     Ok(())
+}
+
+/// 计算文件 SHA256（十六进制小写）。参考 DeskBox 的下载完整性校验设计。
+fn file_sha256(path: &std::path::Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut f = std::fs::File::open(path).map_err(|e| format!("打开文件失败: {}", e))?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 1024 * 256];
+    loop {
+        let n = f.read(&mut buf).map_err(|e| format!("读取失败: {}", e))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
 }
 
 /// 实际下载：流式写入临时文件，并按时间节流（约每 250ms）向前端推送进度，

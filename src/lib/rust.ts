@@ -66,6 +66,8 @@ export interface UpdateInfo {
   installerUrl: string
   mandatory: boolean
   mirrors: Mirror[]
+  /** 安装包 SHA256（清单提供时后端下载完自动校验，空则跳过） */
+  sha256?: string
 }
 
 // ===================== 封装：所有本地功能命令 =====================
@@ -101,5 +103,7 @@ export const rust = {
   checkUpdate: () => invoke<UpdateInfo | null>('check_update'),
   // 下载并静默原地更新（拉起 Inno Setup 安装程序接管，随后本进程退出）。
   // urls：按「用户首选 + 其余备用」排序的下载地址列表，后端依次尝试，某源失败自动切下一源。
-  downloadAndUpdate: (urls: string[]) => invoke<void>('download_and_update', { urls }),
+  // sha256：清单提供的完整性校验值，每个源下载完成后强制比对，不过则删包换源重试。
+  downloadAndUpdate: (urls: string[], sha256?: string) =>
+    invoke<void>('download_and_update', { urls, sha256 }),
 }

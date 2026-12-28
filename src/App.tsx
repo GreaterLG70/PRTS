@@ -142,7 +142,7 @@ export default function App() {
     setUpdateError(null)
     try {
       // 正常情况：安装程序接管并关闭本进程，此 await 不会再返回
-      await rust.downloadAndUpdate(ordered)
+      await rust.downloadAndUpdate(ordered, update.sha256)
     } catch (e) {
       setUpdating(false)
       setUpdate(null)
