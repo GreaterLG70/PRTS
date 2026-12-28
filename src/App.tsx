@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { useAppStore } from './store'
 import { Login } from './pages/Login'
@@ -6,6 +6,10 @@ import { Dashboard } from './pages/Dashboard'
 import { WindowFrame } from './components/WindowFrame'
 import { rust, type UpdateInfo } from './lib/rust'
 import { loginByToken, getProfile, initServerUrl } from './lib/ws'
+import { fetchDsBalance, formatMoney } from './lib/dsBalance'
+import { ToastHost, showToast } from './lib/toast'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import PetFish from './components/PetFish'
 
 function fmtSpeed(bps: number): string {
   if (bps <= 0) return ''
@@ -23,6 +27,11 @@ function fmtEta(bps: number, remain: number): string {
 }
 
 export default function App() {
+  // 鲸鱼桌宠窗口：跳过登录与主界面框架，直接渲染宠物
+  if (getCurrentWindow().label === 'pet') {
+    return <PetFish />
+  }
+
   const authed = useAppStore((s) => s.authed)
   const theme = useAppStore((s) => s.theme)
   const login = useAppStore((s) => s.login)
@@ -179,6 +188,38 @@ export default function App() {
     }
   }, [login, setProfile, setMachineId])
 
+  // 启动自动查询 DeepSeek 余额（若已配置 Key）：仅首个实例弹一次提示；
+  // 之后每 5 分钟静默刷新一次（与 token-usage-viewer 桌宠版行为一致），让总览卡片保持最新。
+  const firstBalanceRun = useRef(true)
+  useEffect(() => {
+    let alive = true
+    const run = async () => {
+      const key = useAppStore.getState().dsKey.trim()
+      if (!key) return
+      const r = await fetchDsBalance(true)
+      if (!alive) return
+      if (firstBalanceRun.current) {
+        firstBalanceRun.current = false
+        if (r.ok) {
+          const warn = useAppStore.getState().dsWarn
+          if (warn > 0 && r.totalBalance < warn) {
+            showToast(`DeepSeek 余额偏低：${formatMoney(r.totalBalance, r.currency)}（低于预警）`, 'warn')
+          } else {
+            showToast(`DeepSeek 余额 ${formatMoney(r.totalBalance, r.currency)}`, 'info')
+          }
+        } else if (r.code && r.code !== 'NO_KEY') {
+          showToast('DeepSeek 余额查询失败：' + (r.error ?? r.code), 'warn')
+        }
+      }
+    }
+    run()
+    const timer = window.setInterval(run, 5 * 60 * 1000)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+    }
+  }, [])
+
   return (
     <>
       <WindowFrame />
@@ -293,6 +334,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <ToastHost />
     </>
   )
 }

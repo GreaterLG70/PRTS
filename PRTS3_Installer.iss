@@ -64,6 +64,8 @@ Name: "desktopicon"; Description: "在桌面创建快捷方式"; GroupDescriptio
 ; 注意：Tauri 2 产物二进制名取 Cargo crate 名 = prts_v3.exe；
 ; 这里用 DestName 让安装后主程序名为 PRTS.exe（与 2.0 一致、命名更整洁）
 Source: "src-tauri\target\release\prts_v3.exe"; DestDir: "{app}"; DestName: "PRTS.exe"; Flags: ignoreversion
+; gnu 便携版 exe 运行需要 WebView2Loader.dll（MSVC 版静态链接不需要，多打一份无害）
+Source: "src-tauri\target\release\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 ; 配置文件（与 exe 同目录，用户可自定义服务器地址等；卸载时保留，避免丢失设置）
 Source: "config.ini"; DestDir: "{app}"; Flags: ignoreversion
@@ -79,6 +81,10 @@ Source: "src-tauri\webview2-runtime\*"; DestDir: "{app}\webview2-runtime"; Flags
 ; 前端 dist（Tauri 启动时读取 frontendDist="dist" 加载 index.html，相对 exe 目录即 {app}\dist）。
 ; 重要：必须打入安装包！否则 Tauri 找不到前端资源会直接空白/失败（devUrl 已移除，不再静默回退 localhost）。
 Source: "dist\*"; DestDir: "{app}\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+; PaddleOCR-json 本地 OCR 引擎（排班表图片识别用，~300MB 解压后）。
+; 程序按「exe 同目录下 PaddleOCR-json\PaddleOCR-json.exe」查找，缺失时该功能提示引擎缺失、其余功能不受影响。
+Source: "PaddleOCR-json\*"; DestDir: "{app}\PaddleOCR-json"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Dirs]
 ; 日志目录（安装时预先创建，运行时由程序写入日志，卸载时一并清理）
@@ -101,4 +107,6 @@ Type: filesandordirs; Name: "{app}\logs"
 Type: filesandordirs; Name: "{app}\resources"
 ; 卸载时一并移除自包含的 WebView2 运行时（约数百 MB），避免残留
 Type: filesandordirs; Name: "{app}\webview2-runtime"
+; 卸载时一并移除本地 OCR 引擎
+Type: filesandordirs; Name: "{app}\PaddleOCR-json"
 ; 注意：dist 是运行时必需资源（前端 bundle），卸载时不应删除，避免下次升级时丢失

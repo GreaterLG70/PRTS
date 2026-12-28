@@ -1,10 +1,53 @@
 import { useEffect, useRef, useState } from 'react'
-import { Power, RotateCw, Moon, Lock, Clock, XCircle, Wifi, WifiOff, Send } from 'lucide-react'
+import {
+  Power, RotateCw, Moon, Lock, Clock, XCircle, Wifi, WifiOff, Send,
+  Wrench, CalendarDays, ChevronRight, ArrowLeft,
+} from 'lucide-react'
 import { GlassCard, Button } from '../components/ui'
 import { rust } from '../lib/rust'
 import { RemoteSession, displayServerUrl } from '../lib/ws'
 
 type PowerKey = 'shutdown' | 'restart' | 'hibernate' | 'lock'
+
+/** 工具列表（hub）：所有工具以小卡片呈现，点进去才是具体工具界面 */
+const TOOL_CARDS: {
+  id: string
+  label: string
+  desc: string
+  icon: typeof Wrench
+}[] = [
+  { id: 'tools-system', label: '系统工具', desc: '电源管理 · 定时关机 · 远程控制', icon: Wrench },
+  { id: 'tools-shift', label: '排班表', desc: '上传排班 · 家庭共享 · 休息日一屏看清', icon: CalendarDays },
+]
+
+export function ToolsHub({ onSelect }: { onSelect: (id: string) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {TOOL_CARDS.map((t) => {
+        const Icon = t.icon
+        return (
+          <button
+            key={t.id}
+            onClick={() => onSelect(t.id)}
+            className="glass rounded-2xl p-5 flex items-center gap-4 text-left border border-border-subtle hover:border-accent/40 hover:bg-white/10 transition-all duration-200 active:scale-[0.99] group"
+          >
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-accent to-accent-2 flex items-center justify-center text-white shadow-lg shadow-accent/20 shrink-0">
+              <Icon size={22} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-semibold text-content">{t.label}</div>
+              <div className="text-xs text-content-faint mt-1 truncate">{t.desc}</div>
+            </div>
+            <ChevronRight
+              size={18}
+              className="text-content-faint group-hover:text-accent-2 group-hover:translate-x-0.5 transition-all shrink-0"
+            />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 const POWER_ACTIONS: {
   key: PowerKey
@@ -19,7 +62,7 @@ const POWER_ACTIONS: {
   { key: 'lock', label: '锁定屏幕', desc: '锁定当前会话', icon: Lock },
 ]
 
-export function ToolsPage() {
+export function ToolsPage({ onBack }: { onBack?: () => void }) {
   const [result, setResult] = useState<string | null>(null)
   const [busy, setBusy] = useState<PowerKey | null>(null)
   const confirmRef = useRef<PowerKey | null>(null)
@@ -64,6 +107,12 @@ export function ToolsPage() {
 
   return (
     <>
+      <button
+        onClick={() => onBack?.()}
+        className="flex items-center gap-1.5 text-xs text-content-faint hover:text-accent-2 transition-colors -mb-2 w-fit"
+      >
+        <ArrowLeft size={14} /> 返回工具列表
+      </button>
       <GlassCard>
         <h3 className="text-sm text-content-dim flex items-center gap-2 mb-1">
           <Power size={15} /> 本机电源管理

@@ -5,7 +5,8 @@ import { Topbar } from '../components/Topbar'
 import { Overview } from './Overview'
 import { ProcessPage } from './Process'
 import { NetworkPage } from './Network'
-import { ToolsPage } from './Tools'
+import { ToolsPage, ToolsHub } from './Tools'
+import { ShiftPage } from './Shift'
 import { CleanPage } from './Clean'
 import { ProfilePage } from './Profile'
 import { SettingsPage } from './Settings'
@@ -15,7 +16,9 @@ const titles: Record<string, string> = {
   dashboard: '总览',
   process: '进程监控',
   network: '网络监控',
-  tools: '系统工具',
+  tools: '工具',
+  'tools-system': '系统工具',
+  'tools-shift': '排班表',
   clean: '清理',
   profile: '个人中心',
   settings: '设置',
@@ -41,7 +44,9 @@ export function Dashboard() {
             {active === 'dashboard' && <Overview />}
             {active === 'process' && <ProcessPage />}
             {active === 'network' && <NetworkPage />}
-            {active === 'tools' && <ToolsPage />}
+            {active === 'tools' && <ToolsHub onSelect={setActive} />}
+            {active === 'tools-system' && <ToolsPage onBack={() => setActive('tools')} />}
+            {active === 'tools-shift' && <ShiftPage onBack={() => setActive('tools')} />}
             {active === 'clean' && <CleanPage />}
             {active === 'profile' && <ProfilePage />}
             {active === 'settings' && <SettingsPage />}

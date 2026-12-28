@@ -13,7 +13,7 @@ const items: NavItem[] = [
   { id: 'dashboard', label: '总览', icon: LayoutDashboard },
   { id: 'process', label: '进程', icon: Cpu },
   { id: 'network', label: '网络', icon: Activity },
-  { id: 'tools', label: '系统工具', icon: Wrench },
+  { id: 'tools', label: '工具', icon: Wrench },
   { id: 'clean', label: '清理', icon: Trash2 },
 ]
 
@@ -36,7 +36,8 @@ export function Sidebar({
       <nav className="flex flex-col gap-1">
         {items.map((it) => {
           const Icon = it.icon
-          const isActive = active === it.id
+          // 工具子页（tools-system / tools-shift …）也让侧栏「工具」保持高亮
+          const isActive = active === it.id || (it.id === 'tools' && active.startsWith('tools-'))
           return (
             <button
               key={it.id}

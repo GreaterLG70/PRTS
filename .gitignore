@@ -57,3 +57,16 @@ green_build/
 proof/
 __pycache__/
 PRTS_Green_v3.0.*.zip
+
+# OCR 引擎（310MB 第三方二进制，随安装包分发，不入库）
+PaddleOCR-json/
+
+# 服务端源码与配置（私有，不入公开仓库）
+remote_*.py
+remote_env.txt
+server_remote.py
+
+# 服务器网页资源 / 内部文档 / 临时产物
+prts-web/
+two_plans_overview.md
+update_demo/

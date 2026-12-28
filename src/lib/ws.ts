@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { loadPassword } from './credential'
 
 // PRTS 3.0 WebSocket 客户端
 // 兼容 2.2 服务端协议：登录/注册用一次性请求-响应；远程控制用持久连接接收关机指令。
@@ -118,7 +119,11 @@ function getStoredToken(): string | null {
  * @require_login 的接口由 dispatcher 用 registry.require_login(ws_id) 检查本连接是否登录过）。
  * 而 requestOnce 每条请求都是新建连接、用完即关，新连接从未登录过 → 服务端回「请先登录」。
  * 因此这里在同一条连接上：第一步先 login_by_token（绑定会话到本连接），第二步再发真正的业务请求，
- * 业务请求即可通过登录校验。无需改动服务端。 */
+ * 业务请求即可通过登录校验。无需改动服务端。
+ *
+ * token 失效兜底：若 login_by_token 被服务端拒绝（如「无效token」——token 过期/服务端重启清空），
+ * 自动改用系统凭据保险库里保存的密码在同一连接上重新 login（成功后顺手把新 token 写回本地），
+ * 再发业务请求；密码也不可用时才向界面抛「登录已失效，请重新登录」。 */
 function requestAuthed(action: string, extra: Record<string, unknown> = {}, timeoutMs = 8000): Promise<any> {
   const token = getStoredToken()
   return new Promise((resolve, reject) => {
@@ -129,52 +134,72 @@ function requestAuthed(action: string, extra: Record<string, unknown> = {}, time
       reject(e)
       return
     }
-    let step = 0
+    // phase：先 token 登录 → 失败则转密码登录 → 任一成功后发业务请求
+    let phase: 'token' | 'password' | 'biz' = 'token'
     const timer = setTimeout(() => {
       try { ws.close() } catch {}
       reject(new Error('服务器响应超时，请稍后重试'))
     }, timeoutMs)
 
-    ws.onopen = () => {
-      // 第一步：用已存 token 重新登录，把会话绑定到这条连接
+    const send = (payload: object) => {
       try {
-        ws.send(JSON.stringify({ action: 'login_by_token', token }))
+        ws.send(JSON.stringify(payload))
       } catch (e) {
         clearTimeout(timer)
         reject(e)
       }
+    }
+    const fail = (msg: string) => {
+      clearTimeout(timer)
+      try { ws.close() } catch {}
+      reject(new Error(msg))
+    }
+
+    ws.onopen = () => {
+      // 第一步：用已存 token 重新登录，把会话绑定到这条连接
+      send({ action: 'login_by_token', token })
     }
     ws.onmessage = (ev) => {
       let data
       try {
         data = JSON.parse(ev.data)
       } catch {
-        clearTimeout(timer)
-        reject(new Error('响应解析失败'))
+        fail('响应解析失败')
         return
       }
-      if (step === 0) {
-        // 登录响应
-        step = 1
-        if (!data.success) {
-          clearTimeout(timer)
-          try { ws.close() } catch {}
-          reject(new Error(data.error || '登录已失效，请重新登录'))
+      if (phase === 'token') {
+        if (data.success) {
+          phase = 'biz'
+          send({ action, ...extra })
           return
         }
-        // 第二步：发送真正的业务请求（同一连接，已绑定会话）
-        try {
-          ws.send(JSON.stringify({ action, ...extra }))
-        } catch (e) {
-          clearTimeout(timer)
-          reject(e)
-        }
-      } else {
-        // 业务响应
-        clearTimeout(timer)
-        try { ws.close() } catch {}
-        resolve(data)
+        // token 无效 → 尝试凭据保险库里的密码静默重登
+        const uid =
+          typeof localStorage !== 'undefined' ? localStorage.getItem('prts_uid') : null
+        if (!uid) return fail('登录已失效，请重新登录')
+        loadPassword(uid)
+          .then((pass) => {
+            if (!pass) return fail('登录已失效，请重新登录')
+            phase = 'password'
+            send({ action: 'login', username: uid, password: pass })
+          })
+          .catch(() => fail('登录已失效，请重新登录'))
+        return
       }
+      if (phase === 'password') {
+        if (!data.success) return fail(data.error || '登录已失效，请重新登录')
+        // 密码重登成功：更新本地 token（服务端可能下发新 token）
+        if (data.token) {
+          try { localStorage.setItem('prts_token', String(data.token)) } catch {}
+        }
+        phase = 'biz'
+        send({ action, ...extra })
+        return
+      }
+      // 业务响应
+      clearTimeout(timer)
+      try { ws.close() } catch {}
+      resolve(data)
     }
     ws.onerror = () => {
       clearTimeout(timer)
@@ -241,6 +266,103 @@ export async function updateProfile(p: {
 export async function updateAvatar(avatar: string): Promise<void> {
   const data = await requestAuthed('update_avatar', { avatar })
   if (!data.success) throw new Error(data.error || '头像更新失败')
+}
+
+// ===================== 排班表 / 家庭共享 =====================
+
+export interface ShiftScheduleRow {
+  username: string
+  month: string
+  days: Record<string, { type: 'day' | 'night' | 'rest' | 'leave'; note?: string }>
+  source: 'manual' | 'ocr'
+  updated_at: number
+}
+
+export interface FamilyMember {
+  username: string
+  role: 'owner' | 'admin' | 'member'
+  joined_at: number
+  color: string | null
+  nickname: string | null
+}
+
+export interface FamilyInfo {
+  id: number
+  name: string
+  invite_code: string
+  creator: string
+  my_role: 'owner' | 'admin' | 'member'
+  members: FamilyMember[]
+}
+
+/** 保存自己某月的排班（days: {日期: {type, note}}） */
+export async function shiftSaveSchedule(
+  month: string,
+  days: Record<string, { type: string; note?: string }>,
+  source: 'manual' | 'ocr' = 'manual',
+): Promise<void> {
+  const data = await requestAuthed('shift_save_schedule', { month, days, source })
+  if (!data.success) throw new Error(data.error || '排班保存失败')
+}
+
+/** 获取排班：不传 username 为自己；传则须同家庭成员 */
+export async function shiftGetSchedule(month: string, username?: string): Promise<ShiftScheduleRow | null> {
+  const data = await requestAuthed('shift_get_schedule', { month, username: username || '' })
+  if (!data.success) throw new Error(data.error || '排班获取失败')
+  return (data.schedule as ShiftScheduleRow) ?? null
+}
+
+export async function shiftCreateFamily(name: string): Promise<{ invite_code: string }> {
+  const data = await requestAuthed('shift_create_family', { name })
+  if (!data.success) throw new Error(data.error || '创建失败')
+  return { invite_code: data.invite_code }
+}
+
+export async function shiftJoinFamily(inviteCode: string): Promise<void> {
+  const data = await requestAuthed('shift_join_family', { invite_code: inviteCode })
+  if (!data.success) throw new Error(data.error || '加入失败')
+}
+
+export async function shiftLeaveFamily(): Promise<void> {
+  const data = await requestAuthed('shift_leave_family', {})
+  if (!data.success) throw new Error(data.error || '退出失败')
+}
+
+export async function shiftFamilyInfo(): Promise<FamilyInfo | null> {
+  const data = await requestAuthed('shift_family_info', {})
+  if (!data.success) throw new Error(data.error || '家庭信息获取失败')
+  return (data.family as FamilyInfo) ?? null
+}
+
+/** 家庭共享视图：所有成员某月的排班 */
+export async function shiftFamilySchedules(
+  month: string,
+): Promise<ShiftScheduleRow[]> {
+  const data = await requestAuthed('shift_family_schedules', { month })
+  if (!data.success) throw new Error(data.error || '家庭排班获取失败')
+  return (data.schedules as ShiftScheduleRow[]) ?? []
+}
+
+export async function shiftRemoveMember(target: string): Promise<void> {
+  const data = await requestAuthed('shift_family_remove_member', { target_username: target })
+  if (!data.success) throw new Error(data.error || '移除失败')
+}
+
+export async function shiftSetMemberRole(target: string, role: 'admin' | 'member'): Promise<void> {
+  const data = await requestAuthed('shift_set_member_role', { target_username: target, role })
+  if (!data.success) throw new Error(data.error || '设置失败')
+}
+
+/** 修改自己在家庭内的标记颜色（#RRGGBB，家庭拼盘显示用） */
+export async function shiftSetColor(color: string): Promise<void> {
+  const data = await requestAuthed('shift_set_color', { color })
+  if (!data.success) throw new Error(data.error || '颜色设置失败')
+}
+
+/** 记录 OCR 识别日志（服务端保留 30 天后自动清理） */
+export async function shiftLogOcr(rawText: string, result: object): Promise<void> {
+  const data = await requestAuthed('shift_log_ocr', { raw_text: rawText, result })
+  if (!data.success) throw new Error(data.error || '日志记录失败')
 }
 
 /** 把当前账号绑定到本机（远程控制 / 旧用户迁移到新客户端） */

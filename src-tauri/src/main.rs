@@ -199,30 +199,6 @@ async fn get_system_info() -> SystemInfo {
 
 // ===================== 命令: 电源管理 =====================
 
-/// 通用：用 cmd /C 跑一条 Windows 命令，返回结果文本
-fn run_cmd(cmd_line: &str) -> String {
-    match Command::new("cmd")
-        .args(["/C", cmd_line])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-    {
-        Ok(out) => {
-            if out.status.success() {
-                let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                if s.is_empty() {
-                    "操作已执行".to_string()
-                } else {
-                    s
-                }
-            } else {
-                let e = String::from_utf8_lossy(&out.stderr).trim().to_string();
-                format!("执行失败: {}", e)
-            }
-        }
-        Err(e) => format!("无法执行命令: {}", e),
-    }
-}
-
 /// 同 run_cmd，但额外返回是否成功（退出码 0）。
 /// 用于电源类命令：按成功/失败返回我们自己的（UTF-8 中文）提示，
 /// 避免直接透传 cmd 的 stderr——其内容是 GBK 编码，前端按 UTF-8 读会乱码
@@ -324,40 +300,155 @@ async fn get_network_stats() -> NetworkStats {
 
 #[tauri::command]
 async fn clear_dns() -> String {
-    task::spawn_blocking(|| run_cmd("ipconfig /flushdns"))
+    // 不透传 ipconfig 的 GBK 输出（前端按 UTF-8 读会乱码），按退出码返回我们自己的中文提示
+    let (ok, _) = task::spawn_blocking(|| run_cmd_status("ipconfig /flushdns"))
         .await
-        .unwrap_or_else(|_| "执行失败".to_string())
+        .unwrap_or((false, String::new()));
+    if ok {
+        "DNS 解析缓存已成功刷新".to_string()
+    } else {
+        "刷新失败，请确认系统允许执行该命令".to_string()
+    }
 }
+
+// ===================== 命令: OCR 排班表识别 =====================
+
+/// OCR 单行结果（坐标为包围盒）
+#[derive(Serialize)]
+pub struct OcrLine {
+    text: String,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+}
+
+/// 调用 PaddleOCR-json（单次模式）识别一张图片，返回带坐标的文本行。
+/// 引擎位置：exe 同目录下 `PaddleOCR-json/PaddleOCR-json.exe`。
+#[tauri::command]
+async fn ocr_image(base64_img: String) -> Result<Vec<OcrLine>, String> {
+    task::spawn_blocking(move || {
+        use base64::Engine as _;
+
+        // 1. 定位引擎
+        let exe = std::env::current_exe().map_err(|e| format!("无法定位程序: {}", e))?;
+        let engine = exe
+            .parent()
+            .ok_or("无法定位程序目录")?
+            .join("PaddleOCR-json")
+            .join("PaddleOCR-json.exe");
+        if !engine.exists() {
+            return Err("OCR 引擎缺失：请把 PaddleOCR-json 文件夹放到程序同级目录".to_string());
+        }
+
+        // 2. base64（data-URL）→ 临时图片文件
+        let raw = base64_img.split(',').last().unwrap_or(&base64_img);
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(raw)
+            .map_err(|e| format!("图片解码失败: {}", e))?;
+        let tmp = std::env::temp_dir().join(format!("prts_ocr_{}.png", std::process::id()));
+        std::fs::write(&tmp, &bytes).map_err(|e| format!("写入临时文件失败: {}", e))?;
+
+        // 3. 单次模式调用（必须以引擎目录为工作目录，models 相对路径才能解析）
+        let engine_dir = engine.parent().map(|p| p.to_path_buf());
+        let mut cmd = Command::new(&engine);
+        cmd.arg(format!("-image_path={}", tmp.to_string_lossy()))
+            .creation_flags(CREATE_NO_WINDOW);
+        if let Some(dir) = &engine_dir {
+            cmd.current_dir(dir);
+        }
+        let out = cmd.output();
+
+        let _ = std::fs::remove_file(&tmp);
+
+        let out = out.map_err(|e| format!("OCR 引擎启动失败: {}", e))?;
+        let stdout = String::from_utf8_lossy(&out.stdout);
+
+        // 4. 解析输出：找到第一个 '{' 起的 JSON
+        let json_start = stdout.find('{').ok_or_else(|| {
+            format!("OCR 引擎无有效输出: {}", stdout.chars().take(200).collect::<String>())
+        })?;
+        let v: serde_json::Value =
+            serde_json::from_str(stdout[json_start..].trim())
+                .map_err(|e| format!("OCR 输出解析失败: {}", e))?;
+
+        let code = v.get("code").and_then(|c| c.as_i64()).unwrap_or(0);
+        if code != 100 {
+            let msg = v
+                .get("data")
+                .map(|d| d.as_str().unwrap_or("未知错误"))
+                .unwrap_or("未知错误");
+            return Err(format!("OCR 识别失败 (code {}): {}", code, msg));
+        }
+
+        // 5. 提取行：data[].box(4点) + text
+        let mut lines = Vec::new();
+        if let Some(items) = v.get("data").and_then(|d| d.as_array()) {
+            for it in items {
+                let text = it
+                    .get("text")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                if text.is_empty() {
+                    continue;
+                }
+                let box_ = it.get("box").and_then(|b| b.as_array());
+                let (mut minx, mut miny, mut maxx, mut maxy) = (i32::MAX, i32::MAX, 0, 0);
+                if let Some(pts) = box_ {
+                    for p in pts {
+                        if let Some(pair) = p.as_array() {
+                            let x = pair.first().and_then(|n| n.as_i64()).unwrap_or(0) as i32;
+                            let y = pair.get(1).and_then(|n| n.as_i64()).unwrap_or(0) as i32;
+                            minx = minx.min(x);
+                            miny = miny.min(y);
+                            maxx = maxx.max(x);
+                            maxy = maxy.max(y);
+                        }
+                    }
+                }
+                if minx == i32::MAX {
+                    continue;
+                }
+                lines.push(OcrLine {
+                    text,
+                    x: minx,
+                    y: miny,
+                    w: maxx - minx,
+                    h: maxy - miny,
+                });
+            }
+        }
+        Ok(lines)
+    })
+    .await
+    .map_err(|e| format!("OCR 任务失败: {}", e))?
+}
+
 
 #[tauri::command]
 fn ping_host(host: String) -> PingResult {
-    let addr = format!("{}:443", host);
-    let start = Instant::now();
-    match addr.to_socket_addrs() {
-        Ok(mut addrs) => match addrs.next() {
-            Some(socket) => match TcpStream::connect_timeout(&socket, Duration::from_secs(3)) {
-                Ok(_) => PingResult {
-                    host,
-                    ms: start.elapsed().as_secs_f64() * 1000.0,
-                    ok: true,
-                },
-                Err(_e) => PingResult {
-                    host,
-                    ms: -1.0,
-                    ok: false,
-                },
-            },
-            None => PingResult {
-                host,
-                ms: -1.0,
-                ok: false,
-            },
-        },
-        Err(_) => PingResult {
-            host,
-            ms: -1.0,
-            ok: false,
-        },
+    // TCP 探测依次回退常见端口：443(HTTPS) → 53(DNS) → 80(HTTP)。
+    // 8.8.8.8 等 DNS 服务器在国内很多网络下 443 被拦截（此前误报「不可达」），
+    // 但 53 端口可达；普通网站的 443 一般直接命中。
+    for port in [443u16, 53, 80] {
+        let addr = format!("{}:{}", host, port);
+        let Ok(mut addrs) = addr.to_socket_addrs() else { continue };
+        let Some(socket) = addrs.next() else { continue };
+        let start = Instant::now();
+        if TcpStream::connect_timeout(&socket, Duration::from_secs(3)).is_ok() {
+            return PingResult {
+                host: host.clone(),
+                ms: start.elapsed().as_secs_f64() * 1000.0,
+                ok: true,
+            };
+        }
+    }
+    PingResult {
+        host,
+        ms: -1.0,
+        ok: false,
     }
 }
 
@@ -806,7 +897,7 @@ fn append_log(line: &str) {
 // （前提是安装程序采用「当前用户」模式，见 PRTS3_Installer.iss 的 PrivilegesRequired=lowest）。
 // 清单与安装包需由部署方托管到 update_url 指向的地址（如 https://survoid.top/prts-web/）。
 
-#[derive(Deserialize, Clone, Default)]
+#[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 struct Mirror {
     name: String,
@@ -1295,6 +1386,42 @@ fn main() {
                 ));
             }
 
+            // 桌面宠物窗口（DeepSeek 余额鲸鱼）：透明 / 无边框 / 置顶 / 不在任务栏 / 钉右下角。
+            // 窗口属性在此设定，内部渲染与余额逻辑全在前端 PetFish.tsx（复用 dsBalance）。
+            #[cfg(desktop)]
+            {
+                let builder = tauri::WebviewWindowBuilder::new(
+                    app,
+                    "pet",
+                    tauri::WebviewUrl::App("index.html".into()),
+                )
+                .title("PRTS 鲸鱼")
+                .inner_size(190.0, 230.0)
+                .resizable(false)
+                .decorations(false)
+                .transparent(true)
+                .shadow(false)
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .visible(true);
+                if let Ok(win) = builder.build() {
+                    // 初次定位到主监视器右下角（距边缘 24px）。窗口属性已透明/置顶/不在任务栏，
+                    // 之后由前端 PetFish 的 startDragging 负责拖动。
+                    if let Ok(Some(mon)) = app.primary_monitor() {
+                        if let Ok(size) = win.outer_size() {
+                            let sf = mon.scale_factor();
+                            let x = ((mon.position().x as f64 + mon.size().width as f64) / sf
+                                - size.width as f64 / sf
+                                - 24.0) as i32;
+                            let y = ((mon.position().y as f64 + mon.size().height as f64) / sf
+                                - size.height as f64 / sf
+                                - 24.0) as i32;
+                            let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+                        }
+                    }
+                }
+            }
+
             // 系统托盘：支持后台运行（关闭窗口时最小化到托盘，而非退出）
             use tauri::menu::{Menu, MenuItem};
             use tauri::tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState};
@@ -1375,6 +1502,10 @@ fn main() {
             // 可避免透明无边框窗口 show() 时一帧黑色重绘闪烁（即用户看到的「闪退」）。
             // prevent_close() 保证进程不退出、后台常驻（远程控制等仍可用）。
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // 宠物窗口（pet）：直接允许关闭，不进「最小化到托盘」逻辑（否则点 × 只会缩回托盘）
+                if window.label() == "pet" {
+                    return;
+                }
                 // 更新接管阶段（ALLOW_EXIT=true）：真正退出进程，释放 PRTS.exe 供安装程序覆盖；
                 // 否则照旧最小化到托盘（后台常驻）。
                 if ALLOW_EXIT.load(Ordering::Relaxed) {
@@ -1401,6 +1532,7 @@ fn main() {
             get_network_stats,
             get_machine_id,
             ping_host,
+            ocr_image,
             scan_junk,
             clean_junk,
             clean_temp,

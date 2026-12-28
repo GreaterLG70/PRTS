@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts'
 import { Cpu, MemoryStick, Network, ListTree } from 'lucide-react'
 import { GlassCard, StatCard } from '../components/ui'
+import { DsBalanceCard } from '../components/DsBalanceCard'
 import { rust, type SystemInfo, type ProcessInfo, type NetworkStats } from '../lib/rust'
 import { usePoll } from '../lib/usePoll'
 import { formatGb, formatBytes } from '../lib/format'
@@ -89,6 +90,9 @@ export function Overview() {
         <StatCard label="网络吞吐" value={netMbps.toFixed(1)} unit="Mbps" />
         <StatCard label="进程数" value={procs.data ? procs.data.length : '--'} />
       </div>
+
+      {/* DeepSeek 余额 / 用量（启动自动查询，token-usage-viewer 移植） */}
+      <DsBalanceCard />
 
       {/* 图表化监控 */}
       <div className="grid grid-cols-2 gap-4">

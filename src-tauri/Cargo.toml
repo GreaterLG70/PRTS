@@ -21,6 +21,7 @@ tokio = { version = "1", features = ["rt"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 winapi = { version = "0.3", features = ["winuser"] }
+base64 = "0.22"
 
 [profile.release]
 panic = "abort"

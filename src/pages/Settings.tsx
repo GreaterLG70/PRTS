@@ -4,6 +4,7 @@ import { GlassCard } from '../components/ui'
 import { useAppStore } from '../store'
 import { rust } from '../lib/rust'
 import { displayServerUrl } from '../lib/ws'
+import { fetchDsBalance, formatMoney } from '../lib/dsBalance'
 
 export function SettingsPage() {
   const theme = useAppStore((s) => s.theme)
@@ -15,6 +16,10 @@ export function SettingsPage() {
   const dsModel = useAppStore((s) => s.dsModel)
   const setDsKey = useAppStore((s) => s.setDsKey)
   const setDsModel = useAppStore((s) => s.setDsModel)
+  const dsBalance = useAppStore((s) => s.dsBalance)
+  const dsBalanceBusy = useAppStore((s) => s.dsBalanceBusy)
+  const dsWarn = useAppStore((s) => s.dsWarn)
+  const setDsWarn = useAppStore((s) => s.setDsWarn)
 
   const autostart = useAppStore((s) => s.autostart)
   const setAutostart = useAppStore((s) => s.setAutostart)
@@ -107,6 +112,54 @@ export function SettingsPage() {
           在头像下拉菜单开启「AI 分析」后，软件会基于当前网络数据进行分析。填入 Key
           时从本机直接调用 DeepSeek 生成诊断；未填则使用本地规则分析。Key 仅保存在本机，不会上传到 PRTS 服务器。
         </p>
+
+        {/* 余额查询（PRTS 启动自动查询一次，这里可手动刷新） */}
+        <div className="mt-4 pt-4 border-t border-border-subtle/40">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-content-faint text-xs">DeepSeek 余额（启动自动查询）</span>
+            <button
+              onClick={() => fetchDsBalance(true).catch(() => {})}
+              disabled={dsBalanceBusy}
+              className="text-xs text-content-faint hover:text-accent transition-colors disabled:opacity-50"
+            >
+              {dsBalanceBusy ? '查询中…' : '刷新'}
+            </button>
+          </div>
+
+          {!dsKey.trim() ? (
+            <p className="text-content-faint text-xs">填入 Key 后自动查询</p>
+          ) : dsBalance && dsBalance.ok ? (
+            <div className="flex items-center gap-2 text-sm flex-wrap">
+              <span className="tabular font-semibold text-content">
+                {formatMoney(dsBalance.totalBalance, dsBalance.currency)}
+              </span>
+              <span className="text-content-dim text-xs">{dsBalance.currency}</span>
+              <span className="text-content-faint text-xs">
+                今日已用 {formatMoney(dsBalance.todayUsed, dsBalance.currency)} · 累计{' '}
+                {formatMoney(dsBalance.totalUsed, dsBalance.currency)}
+              </span>
+            </div>
+          ) : dsBalance ? (
+            <p className="text-danger text-xs">
+              {dsBalance.code === 'NO_KEY' ? '未配置 Key' : '查询失败：' + (dsBalance.error ?? dsBalance.code)}
+            </p>
+          ) : (
+            <p className="text-content-faint text-xs">查询中…</p>
+          )}
+
+          <div className="flex items-center gap-3 mt-3">
+            <label className="text-content-faint text-xs shrink-0">余额预警阈值（元，0 = 关闭）</label>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              value={dsWarn || ''}
+              onChange={(e) => setDsWarn(parseFloat(e.target.value) || 0)}
+              placeholder="0"
+              className="w-28 px-2.5 py-1.5 rounded-lg bg-white/5 border border-border-subtle outline-none text-sm text-content placeholder:text-content-faint focus:border-accent/50"
+            />
+          </div>
+        </div>
       </GlassCard>
 
       {/* 开机自动运行 */}

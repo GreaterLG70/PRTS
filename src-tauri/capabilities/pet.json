@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pet",
+  "description": "PRTS 鲸鱼桌宠窗口（pet）权限：拖动与关闭（定位由 Rust 端创建时完成，无需前端 monitor 权限）",
+  "windows": ["pet"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-close"
+  ]
+}
