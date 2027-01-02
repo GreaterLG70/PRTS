@@ -8,8 +8,6 @@ import { rust, type UpdateInfo } from './lib/rust'
 import { loginByToken, getProfile, initServerUrl } from './lib/ws'
 import { fetchDsBalance, formatMoney } from './lib/dsBalance'
 import { ToastHost, showToast } from './lib/toast'
-import { getCurrentWindow } from '@tauri-apps/api/window'
-import PetFish from './components/PetFish'
 
 function fmtSpeed(bps: number): string {
   if (bps <= 0) return ''
@@ -27,11 +25,6 @@ function fmtEta(bps: number, remain: number): string {
 }
 
 export default function App() {
-  // 鲸鱼桌宠窗口：跳过登录与主界面框架，直接渲染宠物
-  if (getCurrentWindow().label === 'pet') {
-    return <PetFish />
-  }
-
   const authed = useAppStore((s) => s.authed)
   const theme = useAppStore((s) => s.theme)
   const login = useAppStore((s) => s.login)

@@ -53,6 +53,7 @@ export interface UserProfile {
   nickname: string
   qq: string
   phone: string
+  email?: string | null
   avatar: string
   message: string
   role: string
@@ -220,11 +221,56 @@ export async function login(username: string, password: string): Promise<WsAuthR
   }
 }
 
-export async function register(username: string, password: string): Promise<WsAuthResult> {
-  const data = await requestOnce({ action: 'register_user', username, password })
+export interface AuthOptions {
+  sms: boolean
+  email: boolean
+  email_from?: string
+}
+
+/** 查询服务端已配置的验证通道（不含密钥） */
+export async function authConfig(): Promise<AuthOptions> {
+  const data = await requestOnce({ action: 'auth_config' })
+  return { sms: !!data.options?.sms, email: !!data.options?.email, email_from: data.options?.email_from }
+}
+
+export async function register(
+  username: string,
+  password: string,
+  channel: 'sms' | 'email',
+  target: string,
+  code: string,
+): Promise<WsAuthResult> {
+  const data = await requestOnce({
+    action: 'register_user', username, password, channel, target, code,
+  })
   const ok = !!data.success
   return { ok, message: ok ? '注册成功' : extractMessage(data) }
 }
+
+/** 发送短信 / 邮箱验证码；purpose=register（未登录）或 bind（已登录） */
+export async function sendVerifyCode(
+  channel: 'sms' | 'email',
+  target: string,
+  purpose: 'register' | 'bind' = 'register',
+): Promise<void> {
+  const data =
+    purpose === 'bind'
+      ? await requestAuthed('send_verify_code', { channel, target, purpose })
+      : await requestOnce({ action: 'send_verify_code', channel, target, purpose })
+  if (!data.success) throw new Error(data.error || '验证码发送失败')
+}
+
+/** 已登录用户凭验证码绑定 / 更换手机号或邮箱 */
+export async function bindContact(
+  channel: 'sms' | 'email',
+  target: string,
+  code: string,
+): Promise<void> {
+  const data = await requestAuthed('bind_contact', { channel, target, code })
+  if (!data.success) throw new Error(data.error || '绑定失败')
+}
+
+
 
 /** 用服务端下发的 token 自动登录（记住登录态） */
 export async function loginByToken(token: string): Promise<WsAuthResult> {

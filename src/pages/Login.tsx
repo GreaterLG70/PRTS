@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { User, Lock, ArrowRight, WifiOff } from 'lucide-react'
+import { User, Lock, ArrowRight, WifiOff, Smartphone, Mail, Send } from 'lucide-react'
 import { useAppStore } from '../store'
 import { Button } from '../components/ui'
 import { WindowControls } from '../components/WindowControls'
 import { rust } from '../lib/rust'
-import { login as wsLogin, register as wsRegister, getProfile, bindClient } from '../lib/ws'
+import { login as wsLogin, register as wsRegister, getProfile, bindClient, authConfig, sendVerifyCode, type AuthOptions } from '../lib/ws'
 import { savePassword, loadPassword, clearPassword } from '../lib/credential'
 
 type Mode = 'login' | 'register'
@@ -16,6 +16,12 @@ export function Login() {
   const [user, setUser] = useState('')
   const [pass, setPass] = useState('')
   const [status, setStatus] = useState<Status>({ kind: 'idle', text: '' })
+  const [authOpts, setAuthOpts] = useState<AuthOptions | null>(null)
+  const [channel, setChannel] = useState<'sms' | 'email'>('sms')
+  const [verifyTarget, setVerifyTarget] = useState('')
+  const [verifyCode, setVerifyCode] = useState('')
+  const [cooldown, setCooldown] = useState(0)
+  const [sending, setSending] = useState(false)
   const doLogin = useAppStore((s) => s.login)
   const setProfile = useAppStore((s) => s.setProfile)
   const setMachineId = useAppStore((s) => s.setMachineId)
@@ -37,6 +43,51 @@ export function Login() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rememberPassword])
+
+  // 查询服务端已配置的手机号 / 邮箱验证通道
+  useEffect(() => {
+    authConfig()
+      .then((o) => {
+        setAuthOpts(o)
+        if (o.sms) setChannel('sms')
+        else if (o.email) setChannel('email')
+      })
+      .catch(() => setAuthOpts({ sms: false, email: false }))
+  }, [])
+
+  // 发送验证码 60s 冷却
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const t = window.setTimeout(() => setCooldown((n) => n - 1), 1000)
+    return () => window.clearTimeout(t)
+  }, [cooldown])
+
+  const requestCode = async () => {
+    const target = verifyTarget.trim()
+    if (!target) {
+      setStatus({ kind: 'err', text: channel === 'sms' ? '请输入手机号' : '请输入邮箱' })
+      return
+    }
+    if (channel === 'sms' && !/^1[3-9]\d{9}$/.test(target)) {
+      setStatus({ kind: 'err', text: '请输入正确的 11 位手机号' })
+      return
+    }
+    if (channel === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(target)) {
+      setStatus({ kind: 'err', text: '请输入正确的邮箱地址' })
+      return
+    }
+    setSending(true)
+    setStatus({ kind: 'idle', text: '' })
+    try {
+      await sendVerifyCode(channel, target, 'register')
+      setCooldown(60)
+      setStatus({ kind: 'ok', text: '验证码已发送，10 分钟内有效' })
+    } catch (e) {
+      setStatus({ kind: 'err', text: String(e).replace(/^Error:\s*/, '') })
+    } finally {
+      setSending(false)
+    }
+  }
 
   /** 登录成功后：生成本机唯一 ID、绑定本机、拉取资料（头像/昵称） */
   const finalize = async (username: string) => {
@@ -63,7 +114,16 @@ export function Login() {
     setStatus({ kind: 'busy', text: mode === 'login' ? '正在登录…' : '正在注册…' })
 
     try {
-      const res = mode === 'login' ? await wsLogin(user.trim(), pass) : await wsRegister(user.trim(), pass)
+      const res =
+        mode === 'login'
+          ? await wsLogin(user.trim(), pass)
+          : await wsRegister(
+              user.trim(),
+              pass,
+              channel,
+              verifyTarget.trim(),
+              verifyCode.trim(),
+            )
       if (res.ok) {
         if (res.token) localStorage.setItem('prts_token', res.token)
         localStorage.setItem('prts_uid', user.trim())
@@ -167,7 +227,7 @@ export function Login() {
               <input
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
-                placeholder="用户名"
+                placeholder={mode === 'login' ? '用户名 / 手机号 / 邮箱' : '用户名（登录名）'}
                 className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint"
               />
             </div>
@@ -182,6 +242,79 @@ export function Login() {
                 className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint"
               />
             </div>
+
+            {/* 注册时：手机号 / 邮箱验证码验证 */}
+            {mode === 'register' && (
+              <div className="rounded-sm border border-border-subtle bg-white/5 p-3 flex flex-col gap-2.5">
+                {authOpts && (!authOpts.sms && !authOpts.email) && (
+                  <p className="text-xs text-warning leading-relaxed">
+                    管理员尚未配置手机号 / 邮箱验证服务，暂不可注册，请联系管理员配置
+                  </p>
+                )}
+                <div className="flex gap-1.5">
+                  {(['sms', 'email'] as const).map((ch) => {
+                    const enabled = ch === 'sms' ? !!authOpts?.sms : !!authOpts?.email
+                    return (
+                      <button
+                        key={ch}
+                        type="button"
+                        disabled={!enabled}
+                        onClick={() => {
+                          setChannel(ch)
+                          setVerifyTarget('')
+                          setVerifyCode('')
+                          setCooldown(0)
+                          setStatus({ kind: 'idle', text: '' })
+                        }}
+                        className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-sm text-xs border transition-colors disabled:opacity-40 ${
+                          channel === ch && enabled
+                            ? 'border-accent/60 bg-accent-soft text-accent'
+                            : 'border-border-subtle text-content-dim hover:text-content'
+                        }`}
+                      >
+                        {ch === 'sms' ? <Smartphone size={13} /> : <Mail size={13} />}
+                        {ch === 'sms' ? '手机号验证' : '邮箱验证'}
+                        {!enabled && <span className="text-[10px] opacity-70">未配置</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="flex gap-2">
+                  <div className="flex items-center gap-2 px-3 py-2 svrd-input flex-1 min-w-0">
+                    {channel === 'sms' ? <Smartphone size={15} className="text-content-dim shrink-0" /> : <Mail size={15} className="text-content-dim shrink-0" />}
+                    <input
+                      value={verifyTarget}
+                      onChange={(e) => setVerifyTarget(e.target.value)}
+                      placeholder={channel === 'sms' ? '11 位手机号' : '邮箱地址'}
+                      className="bg-transparent outline-none text-sm flex-1 min-w-0 text-content placeholder:text-content-faint"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={sending || cooldown > 0 || !authOpts?.[channel]}
+                    onClick={requestCode}
+                    className="shrink-0 px-3 rounded-sm border border-border-subtle bg-white/5 text-xs text-content-dim hover:text-content disabled:opacity-45 flex items-center gap-1"
+                  >
+                    <Send size={12} />
+                    {cooldown > 0 ? `${cooldown}s` : '发送验证码'}
+                  </button>
+                </div>
+                <div className="flex items-center gap-2 px-3 py-2 svrd-input">
+                  <Lock size={15} className="text-content-dim" />
+                  <input
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onKeyDown={(e) => e.key === 'Enter' && submit()}
+                    placeholder="6 位验证码"
+                    inputMode="numeric"
+                    className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint tabular"
+                  />
+                </div>
+                <p className="text-[11px] text-content-faint">
+                  注册后该{channel === 'sms' ? '手机号' : '邮箱'}会绑定到个人资料，之后可直接用于登录
+                </p>
+              </div>
+            )}
 
             {/* 两个独立开关：记住密码 / 自动登录 */}
             <div className="flex items-center justify-between px-0.5 mt-0.5">
@@ -219,7 +352,11 @@ export function Login() {
               </div>
             )}
 
-            <Button onClick={submit} disabled={status.kind === 'busy'} className="mt-1 w-full">
+            <Button
+              onClick={submit}
+              disabled={status.kind === 'busy' || (mode === 'register' && !!authOpts && !authOpts.sms && !authOpts.email)}
+              className="mt-1 w-full"
+            >
               {status.kind === 'busy' ? '处理中…' : mode === 'login' ? '登录' : '创建账号'} <ArrowRight size={16} />
             </Button>
           </div>

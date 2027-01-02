@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { User, Upload, Save, Cpu, Server, Copy, Globe, Check } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { User, Upload, Save, Cpu, Server, Copy, Globe, Check, KeyRound, Loader2, Smartphone, Mail, Send } from 'lucide-react'
 import { GlassCard, Button } from '../components/ui'
 import { useAppStore } from '../store'
-import { getProfile, updateProfile, updateAvatar, displayServerUrl, type UserProfile } from '../lib/ws'
+import { getProfile, updateProfile, updateAvatar, displayServerUrl, sendVerifyCode, bindContact, type UserProfile } from '../lib/ws'
 import { openExternal } from '../lib/openExternal'
+import { showToast } from '../lib/toast'
 
 /** 把所选图片压成小尺寸 data-URL（存进服务端 avatar 字段，跨设备同步） */
 function fileToDataUrl(file: File, max = 128): Promise<string> {
@@ -42,7 +43,15 @@ export function ProfilePage() {
 
   const [nickname, setNickname] = useState(nickname0 ?? '')
   const [qq, setQq] = useState('')
-  const [phone, setPhone] = useState('')
+  const [boundPhone, setBoundPhone] = useState('')
+  const [boundEmail, setBoundEmail] = useState('')
+  const [bindOpen, setBindOpen] = useState(false)
+  const [bindChannel, setBindChannel] = useState<'sms' | 'email'>('sms')
+  const [bindTarget, setBindTarget] = useState('')
+  const [bindCode, setBindCode] = useState('')
+  const [bindCooldown, setBindCooldown] = useState(0)
+  const [bindBusy, setBindBusy] = useState(false)
+  const [bindMsg, setBindMsg] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -54,11 +63,67 @@ export function ProfilePage() {
       .then((p: UserProfile) => {
         setNickname(p.nickname || '')
         setQq(p.qq || '')
-        setPhone(p.phone || '')
+        setBoundPhone(p.phone || '')
+        setBoundEmail(p.email || '')
         setMessage(p.message || '')
       })
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (bindCooldown <= 0) return
+    const t = window.setTimeout(() => setBindCooldown((n) => n - 1), 1000)
+    return () => window.clearTimeout(t)
+  }, [bindCooldown])
+
+  const openBind = (ch: 'sms' | 'email') => {
+    setBindChannel(ch)
+    setBindTarget('')
+    setBindCode('')
+    setBindCooldown(0)
+    setBindMsg(null)
+    setBindOpen(true)
+  }
+
+  const sendBindCode = async () => {
+    const target = bindTarget.trim()
+    if (bindChannel === 'sms' && !/^1[3-9]\d{9}$/.test(target)) {
+      setBindMsg('请输入正确的 11 位手机号')
+      return
+    }
+    if (bindChannel === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(target)) {
+      setBindMsg('请输入正确的邮箱地址')
+      return
+    }
+    setBindBusy(true)
+    setBindMsg(null)
+    try {
+      await sendVerifyCode(bindChannel, target, 'bind')
+      setBindCooldown(60)
+      setBindMsg('验证码已发送')
+    } catch (e) {
+      setBindMsg(String(e).replace(/^Error:\s*/, ''))
+    } finally {
+      setBindBusy(false)
+    }
+  }
+
+  const submitBind = async (ev: FormEvent) => {
+    ev.preventDefault()
+    setBindBusy(true)
+    setBindMsg(null)
+    try {
+      await bindContact(bindChannel, bindTarget.trim(), bindCode.trim())
+      if (bindChannel === 'sms') setBoundPhone(bindTarget.trim())
+      else setBoundEmail(bindTarget.trim())
+      setBindOpen(false)
+      showToast(bindChannel === 'sms' ? '手机号绑定成功' : '邮箱绑定成功', 'success')
+    } catch (e) {
+      setBindMsg(String(e).replace(/^Error:\s*/, ''))
+    } finally {
+      setBindBusy(false)
+    }
+  }
 
   const onCopy = async () => {
     if (!machineId) return
@@ -99,7 +164,7 @@ export function ProfilePage() {
     setSaving(true)
     setMsg(null)
     try {
-      await updateProfile({ nickname, qq, phone, message })
+      await updateProfile({ nickname, qq, message })
       setProfile({ nickname })
       setMsg('资料已保存（跨设备同步）')
     } catch (err) {
@@ -175,7 +240,12 @@ export function ProfilePage() {
           <div className="grid grid-cols-2 gap-3">
             <Field label="昵称" value={nickname} onChange={setNickname} placeholder="显示名称" />
             <Field label="QQ" value={qq} onChange={setQq} placeholder="QQ 号" />
-            <Field label="手机号" value={phone} onChange={setPhone} placeholder="手机号" />
+            <div>
+              <label className="text-content-faint text-xs">手机号（已验证）</label>
+              <div className="mt-1 px-3 py-2.5 rounded-xl bg-white/5 border border-border-subtle text-sm text-content-faint">
+                {boundPhone || '未绑定'}
+              </div>
+            </div>
             <div className="col-span-2">
               <label className="text-content-faint text-xs">个人简介</label>
               <textarea
@@ -193,11 +263,118 @@ export function ProfilePage() {
             </Button>
             {msg && <span className="text-xs text-content-faint">{msg}</span>}
           </div>
+          <div className="mt-5 pt-4 border-t border-border-subtle">
+            <div className="ef-eyebrow text-content-faint mb-2.5">// Verified Logins</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {([
+                { ch: 'sms' as const, label: '手机号', value: boundPhone, icon: <Smartphone size={14} /> },
+                { ch: 'email' as const, label: '邮箱', value: boundEmail, icon: <Mail size={14} /> },
+              ]).map((row) => (
+                <div key={row.ch} className="rounded-xl bg-white/5 border border-border-subtle px-3 py-2.5 flex items-center gap-3">
+                  <span className="text-content-dim shrink-0">{row.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] text-content-faint">{row.label}</div>
+                    <div className="text-sm text-content truncate">{row.value || '未绑定'}</div>
+                  </div>
+                  <button onClick={() => openBind(row.ch)} className="shrink-0 px-2.5 py-1 rounded-md border border-border-subtle bg-white/5 text-xs text-content-dim hover:text-accent hover:border-accent/50 transition-colors">
+                    {row.value ? '更换' : '绑定'}
+                  </button>
+                </div>
+              ))}
+            </div>
+            <p className="text-content-faint text-[11px] mt-2">绑定需短信 / 邮箱验证码；之后可直接使用手机号或邮箱登录</p>
+          </div>
+
           <div className="mt-5 flex items-center gap-2 text-content-faint text-xs">
             <Server size={13} /> 远程服务器：{displayServerUrl()} · 运行模式：本地桌面应用 (Tauri)
           </div>
         </GlassCard>
       </div>
+      {/* 手机号 / 邮箱绑定弹窗 */}
+      {bindOpen && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setBindOpen(false)} />
+          <form
+            onSubmit={submitBind}
+            className="relative w-full max-w-sm glass rounded-sm p-6 shadow-2xl"
+          >
+            <div className="ef-eyebrow text-accent">// Verified Binding</div>
+            <h3 className="text-base font-semibold text-content mt-2">
+              绑定{bindChannel === 'sms' ? '手机号' : '邮箱'}
+            </h3>
+            <p className="text-xs text-content-faint mt-1 mb-4 leading-relaxed">
+              通过验证码确认后写入个人资料，之后可以直接用{bindChannel === 'sms' ? '该手机号' : '该邮箱'}登录
+            </p>
+
+            <div className="flex gap-2 mb-3">
+              {(['sms', 'email'] as const).map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() => {
+                    setBindChannel(ch)
+                    setBindTarget('')
+                    setBindCode('')
+                    setBindCooldown(0)
+                    setBindMsg(null)
+                  }}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-sm text-xs border ${
+                    bindChannel === ch
+                      ? 'border-accent/60 bg-accent-soft text-accent'
+                      : 'border-border-subtle text-content-dim'
+                  }`}
+                >
+                  {ch === 'sms' ? <Smartphone size={13} /> : <Mail size={13} />}
+                  {ch === 'sms' ? '手机号' : '邮箱'}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-2 mb-2">
+              <div className="flex items-center gap-2 px-3 py-2.5 svrd-input flex-1 min-w-0">
+                {bindChannel === 'sms' ? <Smartphone size={15} className="text-content-dim shrink-0" /> : <Mail size={15} className="text-content-dim shrink-0" />}
+                <input
+                  value={bindTarget}
+                  onChange={(e) => setBindTarget(e.target.value)}
+                  placeholder={bindChannel === 'sms' ? '11 位手机号' : '邮箱地址'}
+                  className="bg-transparent outline-none text-sm flex-1 min-w-0 text-content placeholder:text-content-faint"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={bindBusy || bindCooldown > 0}
+                onClick={sendBindCode}
+                className="shrink-0 px-3 rounded-sm border border-border-subtle bg-white/5 text-xs text-content-dim hover:text-content disabled:opacity-45 flex items-center gap-1"
+              >
+                <Send size={12} />
+                {bindCooldown > 0 ? `${bindCooldown}s` : '验证码'}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 px-3 py-2.5 svrd-input mb-3">
+              <KeyRound size={15} className="text-content-dim" />
+              <input
+                value={bindCode}
+                onChange={(e) => setBindCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="6 位验证码"
+                inputMode="numeric"
+                className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint tabular"
+              />
+            </div>
+
+            {bindMsg && <p className="text-xs text-warning mb-3">{bindMsg}</p>}
+
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={() => setBindOpen(false)} className="flex-1">
+                取消
+              </Button>
+              <Button type="submit" disabled={bindBusy || !bindTarget.trim() || !bindCode} className="flex-1 flex items-center justify-center gap-1.5">
+                {bindBusy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                确认绑定
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

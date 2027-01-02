@@ -532,144 +532,6 @@ textarea,
   }
 }
 
-/* ============================================================
-   鲸鱼桌宠窗口（pet）—— 独立透明 WebView，不继承主界面外壳样式
-   pet-mode 由 PetFish 组件挂载时添加到 <html>，覆盖 #root/body 的背景与边框
-   ============================================================ */
-.pet-mode body,
-.pet-mode #root {
-  background: transparent !important;
-  border-radius: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-  overflow: visible !important;
-}
-.pet-mode #root::before,
-.pet-mode #root::after {
-  display: none !important;
-}
-
-.pet-root {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: transparent;
-  user-select: none;
-  cursor: grab;
-}
-.pet-root:active {
-  cursor: grabbing;
-}
-
-.pet-whale {
-  width: 150px;
-  height: auto;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.45));
-  animation: pet-bob 3.2s ease-in-out infinite;
-  pointer-events: auto;
-}
-@keyframes pet-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-/* 低余额：鲸鱼泛红光提醒 */
-.pet-whale.is-low {
-  filter: drop-shadow(0 0 10px rgba(248, 81, 73, 0.85)) hue-rotate(-12deg) saturate(1.3);
-}
-
-/* 漫画风格气泡：白底黑描边 + 右下角朝鲸鱼的尾巴 */
-.pet-bubble {
-  position: absolute;
-  bottom: 158px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 184px;
-  padding: 10px 14px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #1a1f26;
-  background: #ffffff;
-  border: 2.5px solid #14181f;
-  border-radius: 16px;
-  box-shadow: 3px 4px 0 rgba(10, 14, 20, 0.45);
-  z-index: 2;
-}
-/* 气泡尾巴（朝右下指向鲸鱼） */
-.pet-bubble::after {
-  content: "";
-  position: absolute;
-  right: 22px;
-  bottom: -12px;
-  width: 14px;
-  height: 14px;
-  background: #ffffff;
-  border-right: 2.5px solid #14181f;
-  border-bottom: 2.5px solid #14181f;
-  transform: rotate(45deg);
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
-}
-.pet-bubble .pet-main {
-  font-weight: 500;
-  white-space: nowrap;
-}
-.pet-bubble .pet-main b {
-  font-size: 15px;
-  color: #0c1117;
-}
-.pet-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-.pet-row span {
-  color: var(--color-content-dim);
-}
-.pet-row b {
-  color: var(--color-content);
-  font-weight: 600;
-}
-.pet-warn {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border-subtle);
-  color: var(--color-danger);
-  font-weight: 600;
-  text-align: center;
-}
-.pet-muted {
-  color: var(--color-content-faint);
-}
-.pet-err {
-  color: var(--color-danger);
-}
-
-/* 右键菜单（替代原右上角 × 关闭按钮） */
-.pet-ctx {
-  position: fixed;
-  z-index: 9999;
-  min-width: 96px;
-  padding: 4px;
-  border-radius: 10px;
-}
-.pet-ctx-item {
-  width: 100%;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-content);
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.pet-ctx-item:hover {
-  background: var(--color-danger);
-  color: #fff;
-}
-
 /* ===== 认证成功气泡：半透明，5 秒内缓慢消失 ===== */
 @keyframes authBubbleOut {
   0% { opacity: 0; transform: translateY(10px) scale(0.96); }
@@ -703,4 +565,299 @@ textarea,
   font-weight: 500;
   letter-spacing: 0.03em;
   color: rgba(255, 255, 255, 0.92);
+}
+
+/* ============================================================
+   桌面便贴窗口（note-<id>）：透明窗口内的彩色便签卡片
+   ============================================================ */
+.note-mode,
+.note-mode body,
+.note-mode #root {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.note-mode #root::before {
+  display: none !important;
+}
+.note-root {
+  position: fixed;
+  inset: 0;
+  padding: 6px;
+  display: flex;
+}
+.note-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--nb, #f5f4ef);
+  color: var(--ni, #191919);
+  border: 1px solid var(--nl, rgba(25, 25, 25, 0.14));
+  border-radius: 4px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  user-select: none;
+}
+.note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 5px 4px 10px;
+  cursor: grab;
+  border-bottom: 1px dashed var(--nl, rgba(25, 25, 25, 0.16));
+}
+.note-head:active {
+  cursor: grabbing;
+}
+.note-drag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.note-mark {
+  width: 3px;
+  height: 12px;
+  background: currentColor;
+  opacity: 0.75;
+}
+.note-eyebrow {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-stretch: 125%;
+  opacity: 0.6;
+}
+.note-actions {
+  display: flex;
+  gap: 1px;
+}
+.note-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ni, #191919);
+  opacity: 0.7;
+  cursor: pointer;
+  transition: background-color 0.15s, opacity 0.15s, transform 0.2s;
+}
+.note-btn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+.note-btn.is-danger {
+  opacity: 1;
+  background: #c92a30;
+  color: #fff;
+}
+.note-btn--close:hover {
+  background: #c92a30;
+  color: #fff;
+}
+.note-palette {
+  display: flex;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--nl);
+}
+.note-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.note-swatch.is-active {
+  box-shadow: 0 0 0 2px rgba(128, 128, 128, 0.55);
+}
+.note-title {
+  margin: 8px 12px 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ni);
+  font-family: inherit;
+}
+.note-title::placeholder,
+.note-body::placeholder {
+  color: var(--ns);
+}
+.note-due {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px 0;
+  font-size: 11px;
+  color: var(--ns);
+  flex-wrap: wrap;
+}
+.note-due-icon {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+.note-date,
+.note-time {
+  background: transparent;
+  border: 1px solid var(--nl);
+  border-radius: 2px;
+  color: var(--ni);
+  font-size: 11px;
+  padding: 1px 4px;
+  font-family: inherit;
+  outline: none;
+  color-scheme: light;
+}
+.note-date::-webkit-calendar-picker-indicator,
+.note-time::-webkit-calendar-picker-indicator {
+  opacity: 0.5;
+  cursor: pointer;
+}
+.note-due-badge {
+  padding: 0 6px;
+  border-radius: 2px;
+  background: rgba(128, 128, 128, 0.22);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-stretch: 112%;
+}
+.note-due-badge.is-overdue {
+  background: #c92a30;
+  color: #fff;
+}
+.note-due-badge.is-today {
+  background: #191919;
+  color: #fffa00;
+}
+.note-due-clear {
+  display: inline-flex;
+  background: none;
+  border: none;
+  color: var(--ns);
+  cursor: pointer;
+  padding: 0 2px;
+}
+.note-body {
+  flex: 1;
+  min-height: 56px;
+  margin: 6px 12px 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  color: var(--ni);
+  font-size: 13px;
+  line-height: 1.6;
+  font-family: inherit;
+  user-select: text;
+}
+.note-todos {
+  max-height: 46%;
+  overflow-y: auto;
+  padding: 4px 12px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.note-todos::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+}
+.note-todo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.note-check {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ns);
+  border-radius: 2px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nb);
+  flex-shrink: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.note-todo.is-done .note-check {
+  background: var(--ni);
+  border-color: var(--ni);
+}
+.note-todo-text {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--ni);
+  font-size: 12.5px;
+  font-family: inherit;
+  user-select: text;
+}
+.note-todo.is-done .note-todo-text {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.note-todo-del {
+  background: none;
+  border: none;
+  color: var(--ns);
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 0 2px;
+  display: inline-flex;
+}
+.note-todo-del:hover {
+  opacity: 1;
+}
+.note-todo-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--ns);
+  font-size: 11px;
+  padding: 4px 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.note-todo-add:hover {
+  color: var(--ni);
+}
+.note-foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 12px 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ns);
+}
+.note-empty {
+  padding: 20px;
+  text-align: center;
+  font-size: 12px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ni);
 }

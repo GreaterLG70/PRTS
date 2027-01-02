@@ -1502,42 +1502,6 @@ fn main() {
                 ));
             }
 
-            // 桌面宠物窗口（DeepSeek 余额鲸鱼）：透明 / 无边框 / 置顶 / 不在任务栏 / 钉右下角。
-            // 窗口属性在此设定，内部渲染与余额逻辑全在前端 PetFish.tsx（复用 dsBalance）。
-            #[cfg(desktop)]
-            {
-                let builder = tauri::WebviewWindowBuilder::new(
-                    app,
-                    "pet",
-                    tauri::WebviewUrl::App("index.html".into()),
-                )
-                .title("SVRD 鲸鱼")
-                .inner_size(190.0, 230.0)
-                .resizable(false)
-                .decorations(false)
-                .transparent(true)
-                .shadow(false)
-                .always_on_top(true)
-                .skip_taskbar(true)
-                .visible(true);
-                if let Ok(win) = builder.build() {
-                    // 初次定位到主监视器右下角（距边缘 24px）。窗口属性已透明/置顶/不在任务栏，
-                    // 之后由前端 PetFish 的 startDragging 负责拖动。
-                    if let Ok(Some(mon)) = app.primary_monitor() {
-                        if let Ok(size) = win.outer_size() {
-                            let sf = mon.scale_factor();
-                            let x = ((mon.position().x as f64 + mon.size().width as f64) / sf
-                                - size.width as f64 / sf
-                                - 24.0) as i32;
-                            let y = ((mon.position().y as f64 + mon.size().height as f64) / sf
-                                - size.height as f64 / sf
-                                - 24.0) as i32;
-                            let _ = win.set_position(tauri::LogicalPosition::new(x, y));
-                        }
-                    }
-                }
-            }
-
             // 系统托盘：支持后台运行（关闭窗口时最小化到托盘，而非退出）
             use tauri::menu::{Menu, MenuItem};
             use tauri::tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState};
@@ -1618,10 +1582,6 @@ fn main() {
             // 可避免透明无边框窗口 show() 时一帧黑色重绘闪烁（即用户看到的「闪退」）。
             // prevent_close() 保证进程不退出、后台常驻（远程控制等仍可用）。
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                // 宠物窗口（pet）：直接允许关闭，不进「最小化到托盘」逻辑（否则点 × 只会缩回托盘）
-                if window.label() == "pet" {
-                    return;
-                }
                 // 更新接管阶段（ALLOW_EXIT=true）：真正退出进程，释放 PRTS.exe 供安装程序覆盖；
                 // 否则照旧最小化到托盘（后台常驻）。
                 if ALLOW_EXIT.load(Ordering::Relaxed) {
