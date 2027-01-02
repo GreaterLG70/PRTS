@@ -916,7 +916,7 @@ struct UpdateManifest {
     mandatory: bool,
     #[serde(default)]
     mirrors: Vec<Mirror>,
-    /// 安装包 SHA256（参考 DeskBox 的完整性校验设计）：非空时下载完成后强制校验，
+    /// 安装包 SHA256（完整性校验）：非空时下载完成后强制校验，
     /// 不匹配则删除半截/被篡改文件并自动换源重试。旧清单无此字段时跳过校验（向后兼容）。
     #[serde(default)]
     sha256: String,
@@ -975,7 +975,7 @@ async fn check_update() -> Option<UpdateInfo> {
         Err(_) => return None,
     };
     // 任何网络/解析错误都静默忽略（不弹窗、不打扰），符合「启动时静默检查」的要求。
-    // 参考 DeskBox 的双通道设计：主清单（国内服务器）不可用时，自动回退 GitHub
+    // 双通道设计：主清单（国内服务器）不可用时，自动回退 GitHub
     // Releases latest API——即使服务器挂了/清单写错了，用户仍能收到更新提示。
     let manifest = match client.get(&url).send().await {
         Ok(r) => match r.error_for_status() {
@@ -1074,7 +1074,7 @@ async fn download_and_update(
         for attempt in 1..=3u32 {
             match do_download(&app, src_url.as_str(), &tmp).await {
                 Ok(()) => {
-                    // SHA256 完整性校验（参考 DeskBox）：清单提供校验值时强制比对，
+                    // SHA256 完整性校验：清单提供校验值时强制比对，
                     // 防止半截文件 / CDN 篡改 / 源与源之间不一致的包被静默安装。
                     if !expected_sha.is_empty() {
                         match file_sha256(&tmp) {
@@ -1199,7 +1199,7 @@ async fn download_and_update(
     Ok(())
 }
 
-/// 计算文件 SHA256（十六进制小写）。参考 DeskBox 的下载完整性校验设计。
+/// 计算文件 SHA256（十六进制小写），用于下载完整性校验。
 fn file_sha256(path: &std::path::Path) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
