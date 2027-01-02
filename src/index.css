@@ -58,6 +58,16 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden; /* 桌面应用不应有 body 滚动 */
+  /* 桌面应用禁用文本拖选：否则在日历上按住拖动会触发 WebView 文本选择，
+     选择自动滚动会把 main 内容"拖上去"、底部空出一大块，需切页才能恢复。
+     输入框/可复制区域单独放开 */
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
 }
 
 /* ============================================================

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, CalendarDays, PenLine, ChevronLeft, ChevronRight,
   Sun, MoonStar, Coffee, FileHeart, X, Upload, ImageIcon, Users,
@@ -288,28 +288,27 @@ export function ShiftPage({ onBack }: { onBack?: () => void }) {
   }, [])
 
   // 家庭全员排班（拼盘视图数据源）：家庭/月份变化时刷新
-  useEffect(() => {
-    let alive = true
-    if (!family) {
-      setFamSched({})
-      return
-    }
-    shiftFamilySchedules(month)
-      .then((rows) => {
-        if (!alive) return
-        const map: Record<string, EntryMap> = {}
-        rows.forEach((r) => {
-          map[r.username] = (r.days as EntryMap) ?? {}
+  const loadFamSched = useCallback(
+    (mon: string) => {
+      if (!family) {
+        setFamSched({})
+        return
+      }
+      shiftFamilySchedules(mon)
+        .then((rows) => {
+          const map: Record<string, EntryMap> = {}
+          rows.forEach((r) => {
+            map[r.username] = (r.days as EntryMap) ?? {}
+          })
+          setFamSched(map)
         })
-        setFamSched(map)
-      })
-      .catch(() => {
-        if (alive) setFamSched({})
-      })
-    return () => {
-      alive = false
-    }
-  }, [family, month])
+        .catch(() => setFamSched({}))
+    },
+    [family],
+  )
+  useEffect(() => {
+    loadFamSched(month)
+  }, [family, month, loadFamSched])
 
   const [y, m] = month.split('-').map(Number)
   const cells = useMemo(() => monthGrid(y, m), [y, m])
@@ -346,11 +345,20 @@ export function ShiftPage({ onBack }: { onBack?: () => void }) {
 
   const persist = (next: EntryMap, source: 'manual' | 'ocr' = 'manual') => {
     setEntries(next)
-    if (!viewUser) saveLocal(uid, month, next)
-    // 服务端同步：失败不阻塞本地，提示一次
-    shiftSaveSchedule(month, next, source).catch((e) => {
-      showToast('排班同步到服务器失败（本地已暂存）：' + String(e), 'warn')
-    })
+    if (!viewUser) {
+      saveLocal(uid, month, next)
+      // 拼盘模式：立即把自己写进家庭拼盘数据源，否则月历要等重进页面才会刷新，
+      // 看起来就像「排完班还是只有自己的单色」
+      if (family) setFamSched((prev) => ({ ...prev, [uid]: next }))
+    }
+    // 服务端同步：失败不阻塞本地，提示一次；成功后回拉一次全员排班，保证拼盘与其他端一致
+    shiftSaveSchedule(month, next, source)
+      .then(() => {
+        if (family && !viewUser) loadFamSched(month)
+      })
+      .catch((e) => {
+        showToast('排班同步到服务器失败（本地已暂存）：' + String(e), 'warn')
+      })
   }
 
   const openEdit = (date: string) => {
@@ -545,7 +553,10 @@ export function ShiftPage({ onBack }: { onBack?: () => void }) {
           </div>
           {viewUser ? (
             <button
-              onClick={() => setViewUser(null)}
+              onClick={() => {
+                setViewUser(null)
+                loadFamSched(month) // 回拼盘时拉一次全员最新排班，防期间他人改动看不到
+              }}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-accent/15 border border-accent/40 text-accent hover:bg-accent/25 transition-colors"
             >
               <Eye size={13} /> 正在查看 {viewUser} 的排班 · 点击返回拼盘
@@ -566,7 +577,7 @@ export function ShiftPage({ onBack }: { onBack?: () => void }) {
             <div key={w}>{w}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1.5 select-none">
           {cells.map((c) => {
             const e = entries[c.date]
             const meta = e ? SHIFT_META[e.type] : null
@@ -576,6 +587,7 @@ export function ShiftPage({ onBack }: { onBack?: () => void }) {
               <button
                 key={c.date}
                 onClick={() => c.inMonth && !isFamilyPie && openEdit(c.date)}
+                onMouseDown={(ev) => ev.preventDefault()} // 防止拖动触发文本选择/自动滚动
                 title={pie ? `${c.day}日上班：${pieNames.join('、') || '无人'}` : undefined}
                 className={`relative h-16 rounded-xl border text-left px-2 py-1 transition-colors ${
                   !c.inMonth
@@ -795,7 +807,8 @@ export function ShiftPage({ onBack }: { onBack?: () => void }) {
                 return (
                   <button
                     key={c.date}
-                    onMouseDown={() => {
+                    onMouseDown={(ev) => {
+                      ev.preventDefault() // 防止刷格拖动触发文本选择/自动滚动
                       painting.current = true
                       applyBrush(c.date)
                     }}

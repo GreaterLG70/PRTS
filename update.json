@@ -1,11 +1,11 @@
 {
-  "version": "3.0.10",
-  "notes": "PRTS 3.0.10（更新功能重做）：修复更新弹窗从未触发的根因（服务器清单版本停留在 3.0.8）；新增安装包 SHA256 完整性校验，不匹配自动删包换源重试；新增更新检查双通道，服务器清单失效自动回退 GitHub Releases API；安装包双源托管（国内服务器 + GitHub）互为备份。",
-  "pubDate": "2026-12-29T00:10:00Z",
-  "installerUrl": "https://survoid.top/prts-web/PRTS_Setup_v3.0.10.exe",
-  "sha256": "45c70689984479e0b06f2895d096742e91d2bc2c4d03edf822ae575f8f05128c",
+  "version": "3.0.11",
+  "notes": "PRTS 3.0.11（排班体验修复）：修复家庭拼盘颜色——排完班立即刷新全员颜色拼盘，无需重进页面；修复日历上拖拽导致整页被\"拖上去\"、底部空一大块的问题（禁用文本拖选自动滚动）；Gitee 便携版现完整内置 PaddleOCR-json OCR 引擎，装完即用无需另下。",
+  "pubDate": "2026-12-30T00:00:00Z",
+  "installerUrl": "https://survoid.top/prts-web/PRTS_Setup_v3.0.11.exe",
+  "sha256": "PENDING_AFTER_BUILD",
   "mirrors": [
-    { "name": "GitHub", "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.0.10/PRTS_Setup_v3.0.10.exe" }
+    { "name": "GitHub", "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.0.11/PRTS_Setup_v3.0.11.exe" }
   ],
   "mandatory": false
 }

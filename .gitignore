@@ -57,6 +57,9 @@ green_build/
 proof/
 __pycache__/
 PRTS_Green_v3.0.*.zip
+PRTS_v*_portable*.zip
+PRTS_v*_source.zip
+make_green_full.py
 
 # OCR 引擎（310MB 第三方二进制，随安装包分发，不入库）
 PaddleOCR-json/
