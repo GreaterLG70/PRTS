@@ -3,7 +3,7 @@
   "notes": "PRTS 3.0.11（排班体验修复）：修复家庭拼盘颜色——排完班立即刷新全员颜色拼盘，无需重进页面；修复日历上拖拽导致整页被\"拖上去\"、底部空一大块的问题（禁用文本拖选自动滚动）；Gitee 便携版现完整内置 PaddleOCR-json OCR 引擎，装完即用无需另下。",
   "pubDate": "2026-12-30T00:00:00Z",
   "installerUrl": "https://survoid.top/prts-web/PRTS_Setup_v3.0.11.exe",
-  "sha256": "PENDING_AFTER_BUILD",
+  "sha256": "e629e86720134a3f3aa838c5928013b44a697cff9c42a7d02c451791c2be6ede",
   "mirrors": [
     { "name": "GitHub", "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.0.11/PRTS_Setup_v3.0.11.exe" }
   ],
