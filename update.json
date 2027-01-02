@@ -1,13 +1,13 @@
 {
-  "version": "3.2.0",
-  "notes": "SVRD 3.2.0：项目更名为 SVRD，全新品牌视觉与「瑞士工业精密」风格界面（深炭 / 混凝土双极画布、信号黄强调、Saira 宽体排印、等高线底纹与三色对位条）。",
+  "version": "3.1.2",
+  "notes": "SVRD 3.1.2：新增连接审批（外部入站连接弹窗确认，60 秒未确认自动拒绝）；支持按等级逐级认证更高等级账号；Level 6 及以上自动获取系统最高权限；修复权限设定在管理员账号下被拦截的问题。",
   "pubDate": "2027-01-02T00:00:00Z",
-  "installerUrl": "https://survoid.top/prts-web/SVRD_Setup_v3.2.0.exe",
-  "sha256": "",
+  "installerUrl": "https://survoid.top/prts-web/PRTS_Setup_v3.1.2.exe",
+  "sha256": "0c42a0a2a9afc0cd51f33f1581b3885a93580af1ab3d1b5023f053187c82280e",
   "mirrors": [
     {
       "name": "GitHub",
-      "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.2.0/SVRD_Setup_v3.2.0.exe"
+      "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.1.2/PRTS_Setup_v3.1.2.exe"
     }
   ],
   "mandatory": false

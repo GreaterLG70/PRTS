@@ -362,7 +362,7 @@ export function Login() {
           </div>
 
           <div className="flex items-center justify-between mt-6">
-            <span className="ef-eyebrow text-content-faint">// Version 3.2.0</span>
+            <span className="ef-eyebrow text-content-faint">// Version 3.1.2</span>
             <span className="text-content-faint text-xs">本地运行</span>
           </div>
         </motion.div>

@@ -8,17 +8,17 @@
 ; ---------- 应用信息 ----------
 AppName=SVRD
 AppId=SVRD
-AppVersion=3.2.0
-AppVerName=SVRD 3.2.0
+AppVersion=3.1.2
+AppVerName=SVRD 3.1.2
 AppPublisher=牧歌
 AppPublisherURL=https://survoid.top
 AppSupportURL=https://survoid.top
 AppUpdatesURL=https://survoid.top
 AppCopyright=Copyright (C) 2026 牧歌
-VersionInfoVersion=3.2.0.0
+VersionInfoVersion=3.1.2.0
 VersionInfoCompany=survoid.top
 VersionInfoProductName=SVRD
-VersionInfoProductVersion=3.2.0.0
+VersionInfoProductVersion=3.1.2.0
 
 ; ---------- 安装目录与开始菜单 ----------
 DefaultDirName={localappdata}\SVRD
@@ -29,7 +29,7 @@ DisableReadyPage=no
 
 ; ---------- 输出 ----------
 OutputDir=installer_output
-OutputBaseFilename=SVRD_Setup_v3.2.0
+OutputBaseFilename=SVRD_Setup_v3.1.2
 Compression=lzma2
 SolidCompression=yes
 

@@ -42,7 +42,7 @@ export function AboutPage() {
         )}
       </div>
       <div className="text-2xl font-semibold text-content tracking-tight">{DEV.name}</div>
-      <div className="text-sm text-content-faint mt-1">SVRD 作者 · 版本 3.2.0</div>
+      <div className="text-sm text-content-faint mt-1">SVRD 作者 · 版本 3.1.2</div>
       <p className="text-content-dim text-sm mt-4 leading-relaxed max-w-xl">
         一个喜欢折腾系统工具与远程控制的开发者，SVRD 是我把日常运维需求做成的小工具。
       </p>
@@ -69,7 +69,7 @@ export function AboutPage() {
           <h3 className="text-sm text-content-dim mb-3">软件信息</h3>
           <div className="flex flex-col gap-1.5 text-sm w-full">
             <Row k="名称" v="SVRD" />
-            <Row k="版本" v="3.2.0" />
+            <Row k="版本" v="3.1.2" />
             <Row k="架构" v="Tauri v2 / Rust / React 19" />
             <Row k="运行模式" v="本地桌面应用" />
           </div>

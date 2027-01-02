@@ -14,7 +14,7 @@ export function GlassCard({
 
 type ButtonVariant = 'primary' | 'ghost' | 'danger'
 
-/** 统一按钮——终末地式「变形主按钮」：2px→6px，左侧竖条悬停变三角
+/** 统一按钮——SVRD 式「变形主按钮」：2px→6px，左侧竖条悬停变三角
  *  primary：信号黄实心；ghost：深炭（浅色极性下为白底）；danger：红描边 */
 export function Button({
   children,
