@@ -60,24 +60,15 @@ export default function PetFish() {
       }}
     >
       {bubble && (
-        <div className="pet-bubble glass">
+        <div className="pet-bubble">
           {!bal ? (
-            <span className="pet-muted">查询中…</span>
+            <span className="pet-muted">余额：查询中…</span>
           ) : !bal.ok ? (
-            <span className="pet-err">⚠️ {bal.error || '查询失败'}</span>
+            <span className="pet-err">余额：查询失败</span>
           ) : (
             <>
-              <div className="pet-row">
-                <span>余额</span>
-                <b className="tabular">{formatMoney(bal.totalBalance, bal.currency)}</b>
-              </div>
-              <div className="pet-row">
-                <span>今日已用</span>
-                <b className="tabular">{formatMoney(bal.todayUsed, bal.currency)}</b>
-              </div>
-              <div className="pet-row">
-                <span>累计已用</span>
-                <b className="tabular">{formatMoney(bal.totalUsed, bal.currency)}</b>
+              <div className="pet-main">
+                余额：<b className="tabular">{formatMoney(bal.totalBalance, bal.currency)}</b>
               </div>
               {low && <div className="pet-warn">⚠️ 低于预警 {formatMoney(warn, bal.currency)}</div>}
             </>
@@ -88,7 +79,7 @@ export default function PetFish() {
       <img
         className={'pet-whale' + (low ? ' is-low' : '')}
         src={whaleSrc}
-        alt="PRTS 鲸鱼"
+        alt="SVRD 鲸鱼"
         draggable={false}
         onClick={() => setBubble((v) => !v)}
         onDoubleClick={refresh}

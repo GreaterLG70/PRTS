@@ -1,8 +1,8 @@
-# PRTS 3.1.2
+# SVRD 3.2.0
 
-远程控制与系统管理桌面工具，附带排班表协作。基于 **Tauri 2 + React 19 + Rust**，体积小、启动快、体验现代。
+S.V.R.D. 远程控制与系统管理桌面工具（Survival Void Resistance Directive），附带排班表协作；界面采用深炭 / 混凝土双极与信号黄的「瑞士工业精密」风格。基于 **Tauri 2 + React 19 + Rust**，体积小、启动快、体验现代。
 
-~~PRTS Ω（内部管理版）：~~ 权限等级不足
+~~SVRD Ω（内部管理版）：~~ 权限等级不足
 
 ## 功能概览
 
@@ -63,7 +63,7 @@ prts/
 ├── resources/images/     # 品牌图片资源(可替换)
 ├── config.example.ini    # 配置文件脱敏模板
 ├── update.json           # 版本更新清单(上线用)
-├── PRTS3_Installer.iss   # Inno Setup 安装脚本（含引擎/运行时打包）
+├── SVRD3_Installer.iss   # Inno Setup 安装脚本（含引擎/运行时打包）
 └── build.bat             # 一键打包脚本
 ```
 
@@ -91,7 +91,7 @@ build.bat
 server_url = ws://your-server-ip:8765
 
 [app]
-app_name = PRTS
+app_name = SVRD
 log_level = info
 
 [update]

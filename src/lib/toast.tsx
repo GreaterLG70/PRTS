@@ -57,10 +57,10 @@ export function ToastHost() {
       {items.map((t) => (
         <div
           key={t.id}
-          className={`glass rounded-xl px-4 py-3 text-sm shadow-xl border ${STYLE[t.type]} text-content max-w-xs`}
+          className={`rounded-sm px-4 py-3 text-sm border-l-2 ${STYLE[t.type]} text-content max-w-xs bg-[#1f1f1f] text-[#eeeeee]`}
         >
           <span className="flex items-center gap-2.5">
-            <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${DOT[t.type]}`} />
+            <span className={`inline-block w-2 h-2 shrink-0 rotate-45 ${DOT[t.type]}`} />
             <span className="leading-snug">{t.msg}</span>
           </span>
         </div>

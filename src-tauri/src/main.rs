@@ -719,14 +719,14 @@ async fn set_autostart(enabled: bool) -> String {
         // 直接用 Command 调 reg，看 exit code 判成败，不透传 reg 的 GBK 输出（避免乱码）。
         let ok = if enabled {
             Command::new("reg")
-                .args(["add", RUN_KEY, "/v", "PRTS", "/t", "REG_SZ", "/d", &exe, "/f"])
+                .args(["add", RUN_KEY, "/v", "SVRD", "/t", "REG_SZ", "/d", &exe, "/f"])
                 .creation_flags(CREATE_NO_WINDOW)
                 .status()
                 .map(|s| s.success())
                 .unwrap_or(false)
         } else {
             Command::new("reg")
-                .args(["delete", RUN_KEY, "/v", "PRTS", "/f"])
+                .args(["delete", RUN_KEY, "/v", "SVRD", "/f"])
                 .creation_flags(CREATE_NO_WINDOW)
                 .status()
                 .map(|s| s.success())
@@ -747,11 +747,11 @@ async fn set_autostart(enabled: bool) -> String {
 async fn get_autostart() -> bool {
     task::spawn_blocking(|| {
         match Command::new("reg")
-            .args(["query", RUN_KEY, "/v", "PRTS"])
+            .args(["query", RUN_KEY, "/v", "SVRD"])
             .creation_flags(CREATE_NO_WINDOW)
             .output()
         {
-            Ok(o) => o.status.success() && String::from_utf8_lossy(&o.stdout).contains("PRTS"),
+            Ok(o) => o.status.success() && String::from_utf8_lossy(&o.stdout).contains("SVRD"),
             Err(_) => false,
         }
     })
@@ -782,7 +782,7 @@ fn load_config() -> AppConfig {
     let mut cfg = AppConfig {
         server_url: "ws://8.153.36.132:8765".into(),
         log_level: "info".into(),
-        app_name: "PRTS".into(),
+        app_name: "SVRD".into(),
         update_url: "https://survoid.top/prts-web/update.json".into(),
         auto_update: false,
     };
@@ -868,7 +868,7 @@ fn read_asset(name: String) -> Result<String, String> {
     Ok(format!("data:{};base64,{}", mime, base64_encode(&bytes)))
 }
 
-/// 追加一行到安装目录 logs\prts.log（写入失败静默忽略）。
+/// 追加一行到安装目录 logs\svrd.log（写入失败静默忽略）。
 /// 让 logs 目录真正有内容，config.ini 的 log_level 也在此生效。
 fn append_log(line: &str) {
     if let Ok(exe) = std::env::current_exe() {
@@ -968,7 +968,7 @@ async fn check_update() -> Option<UpdateInfo> {
     }
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(6))
-        .user_agent("PRTS-Updater")
+        .user_agent("SVRD-Updater")
         .build()
     {
         Ok(c) => c,
@@ -1025,7 +1025,7 @@ async fn github_manifest_fallback(client: &reqwest::Client) -> Option<UpdateInfo
         .iter()
         .filter_map(|a| {
             let name = a.get("name")?.as_str()?;
-            if name.starts_with("PRTS_Setup_") && name.ends_with(".exe") {
+            if (name.starts_with("SVRD_Setup_") || name.starts_with("PRTS_Setup_")) && name.ends_with(".exe") {
                 a.get("browser_download_url")?.as_str().map(String::from)
             } else {
                 None
@@ -1151,7 +1151,7 @@ async fn download_and_update(
     ALLOW_EXIT.store(true, Ordering::Relaxed);
 
     append_log(&format!(
-        "[PRTS] 自动更新执行安装: dir='{}' tmp='{}'",
+        "[SVRD] 自动更新执行安装: dir='{}' tmp='{}'",
         dir,
         tmp.display(),
     ));
@@ -1225,7 +1225,7 @@ async fn do_download(app: &AppHandle, url: &str, tmp: &std::path::Path) -> Resul
     // 改为「每个 chunk 的读取超时」：只要数据还在流动（即便很慢）就不会中断；只有真·卡死 60s 无新数据才判超时。
     let client = reqwest::Client::builder()
         .read_timeout(Duration::from_secs(60))
-        .user_agent("PRTS-Updater")
+        .user_agent("SVRD-Updater")
         .build()
         .map_err(|e| format!("初始化下载器失败: {}", e))?;
 
@@ -1379,7 +1379,7 @@ fn ensure_webview2() -> bool {
             let fixed = dir.join("webview2-runtime");
             if fixed.exists() && fixed.join("msedgewebview2.exe").exists() {
                 std::env::set_var("WEBVIEW2_BROWSER_EXE_FOLDER", &fixed);
-                let _ = append_log(&format!("[PRTS] 使用自带 WebView2 运行时: {}", fixed.display()));
+                let _ = append_log(&format!("[SVRD] 使用自带 WebView2 运行时: {}", fixed.display()));
                 return true;
             }
         }
@@ -1388,12 +1388,12 @@ fn ensure_webview2() -> bool {
     // 2) 系统 Evergreen WebView2 Runtime：查微软官方注册表位置（含当前用户/系统两级）。
     //    HKLM/HKCU 下 Microsoft\EdgeWebView\Application 的 pv 子键即已安装版本目录。
     if system_webview2_present() {
-        let _ = append_log("[PRTS] 使用系统已安装的 WebView2 Runtime (Evergreen)");
+        let _ = append_log("[SVRD] 使用系统已安装的 WebView2 Runtime (Evergreen)");
         return true;
     }
 
     // 3) 都没有：打开官方下载页 + 弹出引导，随后主流程退出。
-    let _ = append_log("[PRTS] 未检测到 WebView2，引导用户安装后退出");
+    let _ = append_log("[SVRD] 未检测到 WebView2，引导用户安装后退出");
     let download_url = "https://developer.microsoft.com/zh-cn/microsoft-edge/webview2/#download-section";
     // 用系统默认浏览器打开下载页（不影响 Tauri 窗口，因为本进程即将退出）。
     let _ = Command::new("cmd")
@@ -1444,13 +1444,13 @@ fn show_webview2_missing_dialog(download_url: &str) {
     use std::ptr;
     use winapi::um::winuser::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
     let text = format!(
-        "PRTS 需要 Microsoft Edge WebView2 运行时才能显示界面。\n\n\
+        "SVRD 需要 Microsoft Edge WebView2 运行时才能显示界面。\n\n\
          已为你打开官方下载页面：\n{}\n\n\
-         请点击「下载 Evergreen 独立安装程序 (x64)」，运行安装后重新启动 PRTS。\n\
+         请点击「下载 Evergreen 独立安装程序 (x64)」，运行安装后重新启动 SVRD。\n\
          （大多数 Windows 10/11 已自带，若未安装多半是精简版/定制系统。）",
         download_url
     );
-    let title = "PRTS 缺少 WebView2 运行时";
+    let title = "SVRD 缺少 WebView2 运行时";
     let to_wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
     let _ = unsafe {
         MessageBoxW(
@@ -1497,7 +1497,7 @@ fn main() {
             // 写入启动日志（log_level=off 时不写），让 logs 目录真正有内容
             if cfg.log_level != "off" {
                 append_log(&format!(
-                    "[PRTS] 启动 | server_url={} | log_level={} | version=3.0.0",
+                    "[SVRD] 启动 | server_url={} | log_level={} | version=3.0.0",
                     cfg.server_url, cfg.log_level
                 ));
             }
@@ -1511,7 +1511,7 @@ fn main() {
                     "pet",
                     tauri::WebviewUrl::App("index.html".into()),
                 )
-                .title("PRTS 鲸鱼")
+                .title("SVRD 鲸鱼")
                 .inner_size(190.0, 230.0)
                 .resizable(false)
                 .decorations(false)
@@ -1660,7 +1660,7 @@ fn main() {
             download_and_update
         ])
         .run(tauri::generate_context!())
-        .expect("error while running PRTS 3.0");
+        .expect("error while running SVRD 3.2");
 }
 
 // ===================== 集成测试：在无显示环境下验证本地命令真实可用 =====================

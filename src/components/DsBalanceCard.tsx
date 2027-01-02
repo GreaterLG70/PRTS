@@ -5,7 +5,7 @@ import { useAppStore } from '../store'
 import { fetchDsBalance } from '../lib/dsBalance'
 
 /**
- * DeepSeek 余额 / 用量卡片（token-usage-viewer 桌面版的 PRTS 移植）。
+ * DeepSeek 余额 / 用量卡片（token-usage-viewer 桌面版的 SVRD 移植）。
  * 余额来自 api.deepseek.com/user/balance；用量按本地记账的余额差额推算。
  * 启动自动查询由 App 触发，这里仅在挂载时按需补查一次，并提供手动刷新。
  */
@@ -42,7 +42,7 @@ export function DsBalanceCard() {
 
       {!dsKey.trim() ? (
         <p className="text-content-faint text-sm leading-relaxed">
-          未配置 DeepSeek API Key。在「设置 → AI 网络分析」填入 Key 后，PRTS 启动时会自动查询你的账户余额并展示在此。
+          未配置 DeepSeek API Key。在「设置 → AI 网络分析」填入 Key 后，SVRD 启动时会自动查询你的账户余额并展示在此。
         </p>
       ) : balance && balance.ok ? (
         <>

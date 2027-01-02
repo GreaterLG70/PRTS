@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  PRTS 3.0 dev launcher — portable edition
+REM  SVRD 3.0 dev launcher — portable edition
 REM  自动扫描 Rust / MSVC / Windows SDK,适用于任意新电脑。
 REM  Usage: 在 prts_v3.0 根目录下双击运行即可。
 REM ============================================================
@@ -10,7 +10,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 
 echo ============================================================
-echo        PRTS 3.0  开发模式启动器 (portable)
+echo        SVRD 3.0  开发模式启动器 (portable)
 echo ============================================================
 echo.
 
@@ -112,7 +112,7 @@ if not exist "node_modules" call npm install
 if errorlevel 1 ( echo [错误] npm install 失败 & pause & exit /b 1 )
 
 echo 提示: 首次编译会下载并构建大量 Rust crate,需要数分钟时间。
-echo       编译完成后会弹出 PRTS 原生窗口,不要在浏览器访问 localhost:5173!
+echo       编译完成后会弹出 SVRD 原生窗口,不要在浏览器访问 localhost:5173!
 echo.
 npm run tauri:dev
 endlocal

@@ -86,11 +86,11 @@ if errorlevel 1 (
     echo [失败] tauri:build 出错,请检查上方错误信息
     pause & exit /b %errorlevel%
 )
-if not exist "src-tauri\target\release\prts_v3.exe" (
-    echo [失败] 未找到 src-tauri\target\release\prts_v3.exe
+if not exist "src-tauri\target\release\svrd.exe" (
+    echo [失败] 未找到 src-tauri\target\release\svrd.exe
     pause & exit /b 1
 )
-echo      编译成功: src-tauri\target\release\prts_v3.exe
+echo      编译成功: src-tauri\target\release\svrd.exe
 echo.
 
 REM ---------- 5. 调用 Inno Setup 制作安装包 ----------
@@ -123,9 +123,9 @@ if errorlevel 1 (
 :done
 echo.
 echo ============================================================
-echo  完成!安装包位于 installer_output\PRTS_Setup_v3.x.x.exe
+echo  完成!安装包位于 installer_output\SVRD_Setup_v3.x.x.exe
 echo  把这个 .exe 拷到任何 Windows 电脑上双击即可安装运行,
-echo  安装后从开始菜单启动 "PRTS",完全不依赖本地工具链。
+echo  安装后从开始菜单启动 "SVRD",完全不依赖本地工具链。
 echo ============================================================
 echo.
 pause

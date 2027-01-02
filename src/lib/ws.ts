@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { loadPassword } from './credential'
 
-// PRTS 3.0 WebSocket 客户端
+// SVRD 3.0 WebSocket 客户端
 // 兼容 2.2 服务端协议：登录/注册用一次性请求-响应；远程控制用持久连接接收关机指令。
 // 服务端地址读取自安装目录 config.ini（经 Rust get_config 命令），默认 ws://8.153.36.132:8765（IP 直连）。
 // 说明：ws 连接目标使用 IP 直连是允许的；界面展示用 displayServerUrl() 对 IP 脱敏（见下），不会明文暴露完整 IP。
@@ -373,7 +373,7 @@ export async function bindClient(username: string, clientId: string): Promise<vo
 
 /**
  * 持久远程会话：连接服务端并注册 client_id，接收远程关机指令。
- * 这是 PRTS 的核心「远程控制」能力——本地点击关机由 Rust 直接执行，
+ * 这是 SVRD 的核心「远程控制」能力——本地点击关机由 Rust 直接执行，
  * 而来自服务端的 shutdown / delayed_shutdown 指令通过此会话下发到本机执行。
  */
 export class RemoteSession {

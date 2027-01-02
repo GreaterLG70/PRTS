@@ -2734,8 +2734,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "prts_v3"
-version = "3.0.11"
+name = "svrd"
+version = "3.2.0"
 dependencies = [
  "base64 0.22.1",
  "futures-util",

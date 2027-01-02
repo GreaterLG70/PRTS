@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-/** 毛玻璃卡片基类 */
+/** 面板卡片基类：混凝土面板 + 1px 细线 + 4px 微圆角 */
 export function GlassCard({
   children,
   className,
@@ -14,22 +14,21 @@ export function GlassCard({
 
 type ButtonVariant = 'primary' | 'ghost' | 'danger'
 
-/** 统一按钮——渐变主按钮 / 幽灵按钮，杜绝 2.2 里 _btn_style 散落复制 */
+/** 统一按钮——终末地式「变形主按钮」：2px→6px，左侧竖条悬停变三角
+ *  primary：信号黄实心；ghost：深炭（浅色极性下为白底）；danger：红描边 */
 export function Button({
   children,
   variant = 'primary',
   className,
   ...props
 }: { variant?: ButtonVariant; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  const base = 'px-4 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]'
   const variants: Record<ButtonVariant, string> = {
-    primary:
-      'bg-gradient-to-r from-accent to-accent-2 text-white hover:shadow-lg hover:shadow-accent/25',
-    ghost: 'bg-white/5 text-content border border-border-subtle hover:bg-white/10',
-    danger: 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25',
+    primary: 'svrd-btn svrd-btn--yellow',
+    ghost: 'svrd-btn svrd-btn--dark',
+    danger: 'svrd-btn svrd-btn--danger',
   }
   return (
-    <button className={clsx(base, variants[variant], className)} {...props}>
+    <button className={clsx(variants[variant], className)} {...props}>
       {children}
     </button>
   )
@@ -51,8 +50,8 @@ export function StatCard({
 }) {
   return (
     <GlassCard className="flex flex-col gap-1.5">
-      <span className="text-content-dim text-xs uppercase tracking-wider">{label}</span>
-      <span className={clsx('tabular text-2xl font-semibold', accent ? 'text-accent' : 'text-content')}>
+      <span className="ef-eyebrow text-content-dim">// {label}</span>
+      <span className={clsx('tabular text-3xl font-bold', accent ? 'text-accent' : 'text-content')}>
         {value}
         {unit && <span className="text-content-dim text-sm ml-1 font-normal">{unit}</span>}
       </span>

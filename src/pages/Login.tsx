@@ -97,120 +97,139 @@ export function Login() {
           : 'text-content-faint'
 
   const checkboxClass =
-    'w-4 h-4 rounded cursor-pointer border border-border-subtle bg-white/5'
+    'w-4 h-4 cursor-pointer border border-border-subtle bg-white/5'
 
   return (
-    <div className="relative h-full w-full grid-bg flex items-center justify-center overflow-hidden">
-      {/* 顶部拖拽条：无边框窗口靠它移动；右端为自定义窗口控制（最小化/最大化/关闭） */}
+    <div className="relative h-full w-full flex overflow-hidden bg-shell">
+      {/* 左：品牌面板（深炭外壳，恒定极性）——同时是窗口拖拽区 */}
       <div
-        className="absolute top-0 left-0 right-0 h-11 flex items-center justify-between px-4 z-20 select-none"
+        className="hidden sm:flex w-[46%] shrink-0 flex-col justify-between px-10 py-9 ef-contour-lb text-shell-ink relative"
         data-tauri-drag-region
       >
-        <span className="text-sm font-medium text-content-dim" data-tauri-drag-region>
-          PRTS 控制台
-        </span>
-        <WindowControls />
+        <div className="ef-eyebrow text-shell-dim">// Protocol Identity / S.V.R.D.</div>
+        <div>
+          <img src="/svrd-emblem-dark.svg" alt="SVRD" draggable={false} className="w-[128px] h-[128px]" />
+          <div className="ef-wordmark text-[56px] text-white mt-7">S.V.R.D.</div>
+          <div className="ef-eyebrow text-[#fffa00] mt-5">Survival Void Resistance Directive</div>
+          <div className="text-shell-dim text-[15px] mt-2">生存虚空抵抗指令 · 远程管理与系统监控</div>
+          <div className="ef-tricolor w-[220px] mt-6">
+            <i />
+            <i />
+            <i />
+          </div>
+        </div>
+        <div className="ef-eyebrow text-shell-dim">Directive 001 · Local Console</div>
       </div>
 
-      <div className="absolute -top-40 -left-40 w-96 h-96 rounded-full bg-accent/20 blur-[120px]" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-accent-2/20 blur-[120px]" />
-
-      <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="glass w-[400px] p-8 relative z-10"
-      >
-        <div className="flex flex-col items-center mb-7">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-accent-2 flex items-center justify-center text-2xl font-bold text-white shadow-lg shadow-accent/30 mb-3">
-            P
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight">PRTS 控制台</h1>
-          <p className="text-content-dim text-sm mt-1">远程管理与系统监控</p>
+      {/* 右：认证表单（白天混凝土 / 深炭随主题） */}
+      <div className="flex-1 grid-bg flex items-center justify-center p-8 relative">
+        {/* 顶部拖拽条：右端为自定义窗口控制 */}
+        <div
+          className="absolute top-0 left-0 right-0 h-11 flex items-center justify-end px-4 z-20 select-none text-content-dim"
+          data-tauri-drag-region
+        >
+          <WindowControls />
         </div>
 
-        <div className="flex p-1 rounded-xl bg-white/5 mb-6">
-          {(['login', 'register'] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => {
-                setMode(m)
-                setStatus({ kind: 'idle', text: '' })
-              }}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                mode === m ? 'bg-white/10 text-content' : 'text-content-dim hover:text-content'
-              }`}
-            >
-              {m === 'login' ? '登录' : '注册'}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/5 border border-border-subtle focus-within:border-accent/50 transition-colors">
-            <User size={16} className="text-content-dim" />
-            <input
-              value={user}
-              onChange={(e) => setUser(e.target.value)}
-              placeholder="用户名"
-              className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint"
-            />
-          </div>
-          <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/5 border border-border-subtle focus-within:border-accent/50 transition-colors">
-            <Lock size={16} className="text-content-dim" />
-            <input
-              type="password"
-              value={pass}
-              onChange={(e) => setPass(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && submit()}
-              placeholder="密码"
-              className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint"
-            />
+        <motion.div
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="glass w-[400px] p-8 relative z-10"
+        >
+          <div className="flex flex-col items-start mb-6">
+            <span className="ef-eyebrow text-accent">// Authentication</span>
+            <h1 className="text-xl font-semibold tracking-wide mt-2">SVRD 控制台</h1>
+            <p className="text-content-dim text-sm mt-1">登录以同步远程控制与个人资料</p>
           </div>
 
-          {/* 两个独立开关：记住密码 / 自动登录 */}
-          <div className="flex items-center justify-between px-0.5 mt-0.5">
-            <label className="flex items-center gap-2 text-sm text-content-dim cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={rememberPassword}
-                onChange={(e) => setRememberPassword(e.target.checked)}
-                style={{ accentColor: 'var(--accent)' }}
-                className={checkboxClass}
-              />
-              记住密码
-            </label>
-            <label className="flex items-center gap-2 text-sm text-content-dim cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={autoLogin}
-                onChange={(e) => {
-                  const v = e.target.checked
-                  setAutoLogin(v)
-                  // 自动登录必然需要凭据，勾选时一并勾上记住密码
-                  if (v) setRememberPassword(true)
+          {/* 登录 / 注册 分段开关 */}
+          <div className="flex p-0.5 mb-6 bg-white/5 border border-border-subtle rounded-sm">
+            {(['login', 'register'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => {
+                  setMode(m)
+                  setStatus({ kind: 'idle', text: '' })
                 }}
-                style={{ accentColor: 'var(--accent)' }}
-                className={checkboxClass}
-              />
-              自动登录
-            </label>
+                className={`flex-1 py-2 rounded-sm text-sm font-medium transition-colors duration-200 ${
+                  mode === m ? 'bg-accent-soft text-accent shadow-[inset_0_-2px_0_0_var(--color-accent)]' : 'text-content-dim hover:text-content'
+                }`}
+              >
+                {m === 'login' ? '登录' : '注册'}
+              </button>
+            ))}
           </div>
 
-          {status.text && (
-            <div className={`text-xs flex items-center gap-1.5 ${statusColor}`}>
-              {status.kind === 'offline' && <WifiOff size={13} />}
-              {status.text}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 px-3 py-2.5 svrd-input">
+              <User size={16} className="text-content-dim" />
+              <input
+                value={user}
+                onChange={(e) => setUser(e.target.value)}
+                placeholder="用户名"
+                className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint"
+              />
             </div>
-          )}
+            <div className="flex items-center gap-2 px-3 py-2.5 svrd-input">
+              <Lock size={16} className="text-content-dim" />
+              <input
+                type="password"
+                value={pass}
+                onChange={(e) => setPass(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submit()}
+                placeholder="密码"
+                className="bg-transparent outline-none text-sm flex-1 text-content placeholder:text-content-faint"
+              />
+            </div>
 
-          <Button onClick={submit} disabled={status.kind === 'busy'} className="mt-1 w-full flex items-center justify-center gap-2">
-            {status.kind === 'busy' ? '处理中…' : mode === 'login' ? '登录' : '创建账号'} <ArrowRight size={16} />
-          </Button>
-        </div>
+            {/* 两个独立开关：记住密码 / 自动登录 */}
+            <div className="flex items-center justify-between px-0.5 mt-0.5">
+              <label className="flex items-center gap-2 text-sm text-content-dim cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberPassword}
+                  onChange={(e) => setRememberPassword(e.target.checked)}
+                  style={{ accentColor: '#f2e200' }}
+                  className={checkboxClass}
+                />
+                记住密码
+              </label>
+              <label className="flex items-center gap-2 text-sm text-content-dim cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={autoLogin}
+                  onChange={(e) => {
+                    const v = e.target.checked
+                    setAutoLogin(v)
+                    // 自动登录必然需要凭据，勾选时一并勾上记住密码
+                    if (v) setRememberPassword(true)
+                  }}
+                  style={{ accentColor: '#f2e200' }}
+                  className={checkboxClass}
+                />
+                自动登录
+              </label>
+            </div>
 
-        <p className="text-center text-content-faint text-xs mt-5">版本 3.0 · 本地运行</p>
-      </motion.div>
+            {status.text && (
+              <div className={`text-xs flex items-center gap-1.5 ${statusColor}`}>
+                {status.kind === 'offline' && <WifiOff size={13} />}
+                {status.text}
+              </div>
+            )}
+
+            <Button onClick={submit} disabled={status.kind === 'busy'} className="mt-1 w-full">
+              {status.kind === 'busy' ? '处理中…' : mode === 'login' ? '登录' : '创建账号'} <ArrowRight size={16} />
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-between mt-6">
+            <span className="ef-eyebrow text-content-faint">// Version 3.2.0</span>
+            <span className="text-content-faint text-xs">本地运行</span>
+          </div>
+        </motion.div>
+      </div>
     </div>
   )
 }

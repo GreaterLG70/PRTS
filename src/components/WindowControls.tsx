@@ -22,7 +22,7 @@ export function WindowControls() {
       <button
         onMouseDown={(e) => e.stopPropagation()}
         onClick={guard(() => win.minimize())}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-white/10 hover:text-content transition-colors"
+        className="ef-icon-btn"
         title="最小化"
       >
         <Minus size={16} />
@@ -30,7 +30,7 @@ export function WindowControls() {
       <button
         onMouseDown={(e) => e.stopPropagation()}
         onClick={guard(() => win.toggleMaximize())}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-white/10 hover:text-content transition-colors"
+        className="ef-icon-btn"
         title="最大化"
       >
         <Square size={13} />
@@ -38,7 +38,7 @@ export function WindowControls() {
       <button
         onMouseDown={(e) => e.stopPropagation()}
         onClick={guard(() => win.close())}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-danger/15 hover:text-danger transition-colors"
+        className="ef-icon-btn ef-icon-btn--close hover:!border-danger hover:!text-danger"
         title="关闭（最小化到托盘）"
       >
         <X size={16} />

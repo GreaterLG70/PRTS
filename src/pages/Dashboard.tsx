@@ -32,7 +32,7 @@ export function Dashboard() {
     <div className="flex h-full w-full">
       <Sidebar active={active} onSelect={setActive} />
       <div className="flex-1 flex flex-col min-w-0">
-        <Topbar title={titles[active] ?? 'PRTS'} onNavigate={setActive} />
+        <Topbar title={titles[active] ?? 'SVRD'} onNavigate={setActive} />
         <main className="flex-1 overflow-auto p-6 grid-bg">
           <motion.div
             key={active}

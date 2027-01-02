@@ -6,37 +6,37 @@
 
 [Setup]
 ; ---------- 应用信息 ----------
-AppName=PRTS
-AppId=PRTS3
-AppVersion=3.1.2
-AppVerName=PRTS 3.1.2
+AppName=SVRD
+AppId=SVRD
+AppVersion=3.2.0
+AppVerName=SVRD 3.2.0
 AppPublisher=牧歌
 AppPublisherURL=https://survoid.top
 AppSupportURL=https://survoid.top
 AppUpdatesURL=https://survoid.top
 AppCopyright=Copyright (C) 2026 牧歌
-VersionInfoVersion=3.1.2.0
+VersionInfoVersion=3.2.0.0
 VersionInfoCompany=survoid.top
-VersionInfoProductName=PRTS
-VersionInfoProductVersion=3.1.2.0
+VersionInfoProductName=SVRD
+VersionInfoProductVersion=3.2.0.0
 
 ; ---------- 安装目录与开始菜单 ----------
-DefaultDirName={localappdata}\PRTS
-DefaultGroupName=PRTS
+DefaultDirName={localappdata}\SVRD
+DefaultGroupName=SVRD
 DisableProgramGroupPage=yes
 DisableDirPage=no
 DisableReadyPage=no
 
 ; ---------- 输出 ----------
 OutputDir=installer_output
-OutputBaseFilename=PRTS_Setup_v3.1.2
+OutputBaseFilename=SVRD_Setup_v3.2.0
 Compression=lzma2
 SolidCompression=yes
 
 ; ---------- 界面 ----------
 WizardStyle=modern
 SetupIconFile=src-tauri\icons\icon.ico
-UninstallDisplayIcon={app}\PRTS.exe
+UninstallDisplayIcon={app}\SVRD.exe
 PrivilegesRequired=lowest
 DisableWelcomePage=no
 ; 当前用户安装（无需管理员权限）；使用 AppData 用户区时屏蔽 Inno 编译警告
@@ -63,7 +63,7 @@ Name: "desktopicon"; Description: "在桌面创建快捷方式"; GroupDescriptio
 ; 不依赖同目录其他文件）。安装后用户看到的是正式的目录结构。
 ; 注意：Tauri 2 产物二进制名取 Cargo crate 名 = prts_v3.exe；
 ; 这里用 DestName 让安装后主程序名为 PRTS.exe（与 2.0 一致、命名更整洁）
-Source: "src-tauri\target\release\prts_v3.exe"; DestDir: "{app}"; DestName: "PRTS.exe"; Flags: ignoreversion
+Source: "src-tauri\target\release\svrd.exe"; DestDir: "{app}"; DestName: "SVRD.exe"; Flags: ignoreversion
 ; gnu 便携版 exe 运行需要 WebView2Loader.dll（MSVC 版静态链接不需要，多打一份无害）
 Source: "src-tauri\target\release\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -92,14 +92,14 @@ Name: "{app}\logs"
 
 [Icons]
 ; 开始菜单快捷方式（WorkingDir={app} 保证启动目录即安装目录，frontendDist="dist" 能正确解析到 {app}\dist）
-Name: "{group}\PRTS"; Filename: "{app}\PRTS.exe"; WorkingDir: "{app}"; IconFilename: "{app}\PRTS.exe"; Comment: "PRTS 远程控制工具"
-Name: "{group}\卸载 PRTS"; Filename: "{uninstallexe}"
+Name: "{group}\SVRD"; Filename: "{app}\SVRD.exe"; WorkingDir: "{app}"; IconFilename: "{app}\SVRD.exe"; Comment: "SVRD 远程控制工具"
+Name: "{group}\卸载 SVRD"; Filename: "{uninstallexe}"
 ; 桌面快捷方式（仅当用户勾选时创建）
-Name: "{commondesktop}\PRTS"; Filename: "{app}\PRTS.exe"; WorkingDir: "{app}"; IconFilename: "{app}\PRTS.exe"; Comment: "PRTS 远程控制工具"; Tasks: desktopicon
+Name: "{commondesktop}\SVRD"; Filename: "{app}\SVRD.exe"; WorkingDir: "{app}"; IconFilename: "{app}\SVRD.exe"; Comment: "SVRD 远程控制工具"; Tasks: desktopicon
 
 [Run]
 ; 安装完成后可选立即启动
-Filename: "{app}\PRTS.exe"; Description: "立即启动 PRTS"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SVRD.exe"; Description: "立即启动 SVRD"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; 卸载时清理运行时日志与内置资源（配置文件、说明文档保留，避免丢失用户设置）

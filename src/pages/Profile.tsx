@@ -161,7 +161,7 @@ export function ProfilePage() {
             <Globe size={15} className="text-accent-2 shrink-0" />
           </button>
           <p className="text-content-faint text-[11px] mt-2">
-            需本机 PRTS 在线，用同一账号登录网页端即可控制。链接：survoid.top/prts-web
+            需本机 SVRD 在线，用同一账号登录网页端即可控制。链接：survoid.top/prts-web
           </p>
         </GlassCard>
       </div>

@@ -36,15 +36,15 @@ export function AboutPage() {
       {/* 开发者头像 / 名称 / 简介（头像来自安装目录品牌图，读取失败回退首字母） */}
       <div className="w-24 h-24 rounded-2xl overflow-hidden bg-gradient-to-br from-accent to-accent-2 flex items-center justify-center text-3xl font-bold text-white shadow-lg shadow-accent/30 mb-4">
         {logo ? (
-          <img src={logo} alt="PRTS" className="w-full h-full object-cover" />
+          <img src={logo} alt="SVRD" className="w-full h-full object-cover" />
         ) : (
           DEV.name.slice(0, 1)
         )}
       </div>
       <div className="text-2xl font-semibold text-content tracking-tight">{DEV.name}</div>
-      <div className="text-sm text-content-faint mt-1">PRTS 作者 · 版本 3.0</div>
+      <div className="text-sm text-content-faint mt-1">SVRD 作者 · 版本 3.2.0</div>
       <p className="text-content-dim text-sm mt-4 leading-relaxed max-w-xl">
-        一个喜欢折腾系统工具与远程控制的开发者，PRTS 是我把日常运维需求做成的小工具。
+        一个喜欢折腾系统工具与远程控制的开发者，SVRD 是我把日常运维需求做成的小工具。
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full mt-8">
@@ -68,8 +68,8 @@ export function AboutPage() {
         <GlassCard className="flex flex-col items-center text-center">
           <h3 className="text-sm text-content-dim mb-3">软件信息</h3>
           <div className="flex flex-col gap-1.5 text-sm w-full">
-            <Row k="名称" v="PRTS" />
-            <Row k="版本" v="3.0" />
+            <Row k="名称" v="SVRD" />
+            <Row k="版本" v="3.2.0" />
             <Row k="架构" v="Tauri v2 / Rust / React 19" />
             <Row k="运行模式" v="本地桌面应用" />
           </div>

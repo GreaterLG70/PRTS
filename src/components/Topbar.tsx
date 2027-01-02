@@ -54,12 +54,14 @@ export function Topbar({
   }
 
   return (
-    <header className="h-16 px-6 flex items-center justify-between border-b border-border-subtle glass shrink-0 select-none">
+    <header className="h-14 px-5 flex items-center justify-between border-b border-white/10 bg-shell ef-stripe text-shell-ink shrink-0 select-none">
       {/* 标题区作为拖拽区（无边框窗口靠它移动），flex-1 让整条顶栏中间都可拖动 */}
       <div className="flex-1 flex items-center gap-3 min-w-0" data-tauri-drag-region>
-        <h1 className="text-lg font-semibold tracking-tight truncate">{title}</h1>
-        <span className="text-content-faint text-xs px-2 py-0.5 rounded-full bg-white/5 border border-border-subtle shrink-0">
-          online
+        <span className="ef-eyebrow text-[#fffa00] shrink-0">//</span>
+        <h1 className="text-base font-semibold tracking-wide truncate text-white">{title}</h1>
+        <span className="flex items-center gap-1.5 shrink-0 ef-eyebrow text-shell-dim">
+          <i className="ef-diamond" />
+          Online
         </span>
       </div>
 
@@ -67,12 +69,12 @@ export function Topbar({
         <button
           onClick={toggleTheme}
           onMouseDown={(e) => e.stopPropagation()}
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-white/5 hover:text-content transition-colors"
+          className="ef-icon-btn"
           title="切换主题"
         >
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
-        <span className="text-content-dim text-sm">{user}</span>
+        <span className="text-shell-dim text-sm">{user}</span>
 
         {/* 头像按钮：菜单通过 Portal 渲染到 body，避免被 header 毛玻璃裁剪 */}
         <button
@@ -100,7 +102,7 @@ export function Topbar({
         <button
           onClick={logout}
           onMouseDown={(e) => e.stopPropagation()}
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-content-dim hover:bg-danger/10 hover:text-danger transition-colors"
+          className="ef-icon-btn ef-icon-btn--close hover:!border-danger hover:!text-danger"
           title="退出登录"
         >
           <LogOut size={17} />
@@ -117,7 +119,7 @@ export function Topbar({
           <div
             ref={menuRef}
             style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
-            className="w-56 rounded-xl border border-border-subtle menu-popover p-1.5 z-[1000] shadow-2xl shadow-black/40"
+            className="w-56 rounded-sm border border-border-strong menu-popover p-1.5 z-[1000] shadow-2xl shadow-black/40"
           >
             <MenuRow
               icon={<UserCircle size={16} />}
@@ -133,7 +135,7 @@ export function Topbar({
             <div className="my-1 border-t border-border-subtle/60" />
 
             <div
-              className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer"
+              className="flex items-center justify-between px-3 py-2 rounded-sm hover:bg-white/10 cursor-pointer"
               onClick={toggleAi}
             >
               <span className="flex items-center gap-2 text-sm text-content">
@@ -178,7 +180,7 @@ function MenuRow({
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-content hover:bg-white/5 transition-colors"
+      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-sm text-sm text-content hover:bg-white/10 transition-colors"
     >
       <span className="text-content-dim">{icon}</span>
       {label}

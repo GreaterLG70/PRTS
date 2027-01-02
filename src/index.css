@@ -1,43 +1,75 @@
 @import "tailwindcss";
 
 /* ============================================================
-   PRTS 3.0 — Design Tokens (对标 NexBox 的暗色科技质感)
-   集中管理，杜绝 2.2 那种颜色常量散落三处的设计债
+   SVRD — Design Tokens
+   终末地式「瑞士工业精密」设计语言：混凝土 / 深炭双极底座，
+   2–6px 锐利卡片 + 双环胶囊 / 纯圆工具键，Saira 宽体西文 × 现代黑体，
+   信号黄 #FFFA00 作为唯一行动锚点，1:1:4 印刷三色对位条点缀。
    ============================================================ */
+@font-face {
+  font-family: 'Saira';
+  src: url('/fonts/Saira-var.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
-  /* 背景层级（半透明，透出背景图） */
-  --color-bg: #0a0e14;
-  --color-surface: rgba(17, 22, 31, 0.55);
-  --color-surface-2: rgba(22, 28, 39, 0.62);
-  --color-surface-3: rgba(28, 36, 48, 0.7);
-  /* 浮层背景（不透明，避免下拉菜单透出下方卡片） */
-  --color-popover: #0f1620;
+  /* 深炭底座（默认极性） */
+  --color-bg: #171717;
+  --color-surface: #1f1f1f;
+  --color-surface-2: #212121;
+  --color-surface-3: #2c2d2e;
+  --color-popover: #1f1f1f;
+  /* 外壳（侧栏 / 顶栏）：双极下恒为深炭，形成同屏混合极性 */
+  --color-shell: #141414;
+  --color-shell-2: #1f1f1f;
+  --color-shell-ink: #eeeeee;
+  --color-shell-dim: #8c8c8c;
 
-  /* 描边 */
   --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.14);
+  --color-border-strong: rgba(255, 255, 255, 0.28);
 
-  /* 文本 */
-  --color-content: #e6edf3;
-  --color-content-dim: #8b949e;
-  --color-content-faint: #586069;
+  --color-content: #ffffff;
+  --color-content-dim: #bfbfbf;
+  --color-content-faint: #8c8c8c;
 
-  /* 品牌强调色（青→紫渐变，科技感） */
-  --color-accent: #00d4ff;
-  --color-accent-2: #7c3aed;
-  --color-accent-soft: rgba(0, 212, 255, 0.12);
+  /* 信号黄：唯一强调色（accent-2 与 accent 同色，旧渐变自动收敛为纯色） */
+  --color-accent: #fffa00;
+  --color-accent-2: #fffa00;
+  --color-accent-soft: rgba(255, 250, 0, 0.1);
+  --color-tri-magenta: #ff00f0;
+  --color-tri-mint: #00ffa2;
 
-  /* 语义色 */
-  --color-success: #3fb950;
-  --color-warning: #d29922;
-  --color-danger: #f85149;
+  --color-success: #b4d945;
+  --color-warning: #ffcc00;
+  --color-danger: #ff8080;
 
-  /* 圆角 */
-  --radius-card: 16px;
+  /* 双模态几何：卡片 / 输入 / 页签统一 4px 以内 */
+  --radius-card: 4px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 6px;
 
-  /* 字体 */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", monospace;
+  --font-sans: 'Saira', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Mono', ui-monospace, monospace;
+}
+
+:root {
+  /* 阻尼机械动效曲线 */
+  --ease-decel: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.35, 0, 0.25, 1);
+  --ease-hero: cubic-bezier(0.16, 1, 0.3, 1);
+  --ef-wide: 112%;
+  --ef-wider: 125%;
+  --yellow-cta: #f2e200;
+  --yellow-hover: #f2e861;
+  --yellow-pressed: #918800;
+  --on-yellow: #191919;
 }
 
 * {
@@ -55,12 +87,10 @@ body {
   background: var(--color-bg);
   color: var(--color-content);
   font-family: var(--font-sans);
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden; /* 桌面应用不应有 body 滚动 */
-  /* 桌面应用禁用文本拖选：否则在日历上按住拖动会触发 WebView 文本选择，
-     选择自动滚动会把 main 内容"拖上去"、底部空出一大块，需切页才能恢复。
-     输入框/可复制区域单独放开 */
   user-select: none;
 }
 
@@ -68,109 +98,438 @@ input,
 textarea,
 [contenteditable="true"] {
   user-select: text;
+  font-family: inherit;
 }
 
 /* ============================================================
-   圆角 + 透明窗口外壳
-   让 OS 窗口本体也是圆角（与内部模块的圆角统一），
-   解决「模块圆角 + 窗口矩形 → 边角难看的间隙」问题。
-   四个边角透明，露出桌面，形成悬浮的玻璃质感窗口。
+   窗口外壳：OS 窗口圆角，四角透明露出桌面
    ============================================================ */
 #root {
   position: relative;
   background: var(--color-bg);
-  border-radius: 14px;
+  border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--color-border-subtle);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
 }
 
-/* 毛玻璃卡片基类 */
-.glass {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-}
-
-/* 浮层（菜单/弹窗）专用：不透明背景，避免与下方卡片重叠穿透 */
-.menu-popover {
-  background: var(--color-popover);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
-}
-
-/* 网格背景装饰（NexBox 风格的氛围底） */
-.grid-bg {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 44px 44px;
-}
-
-/* 自定义滚动条 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-border-strong);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-/* 数字等宽，监控数值不跳动 */
-.tabular {
-  font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono);
-}
-
-/* ============================================================
-   固定背景图（prts-bg.png）——裁剪进圆角外壳内，
-   边角（圆角之外）保持透明，露出桌面
-   ============================================================ */
+/* 画布底纹：极淡地质等高线（由 App 运行时注入 SVG），双极下都保持克制 */
 #root::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: url("/prts-bg.png") center / cover no-repeat;
-}
-
-/* 主题化蒙版：保证文字在背景图上可读，同时透出图像 */
-#root::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 }
-:root[data-theme="dark"] #root::after {
-  background: rgba(6, 10, 15, 0.42);
+
+/* ============================================================
+   卡片 / 浮层：不透明混凝土面板 + 1px 细线，不用 backdrop-filter
+   ============================================================ */
+.glass {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
 }
-:root[data-theme="light"] #root::after {
-  background: rgba(255, 255, 255, 0.28);
+.card-flat {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  transition:
+    border-color 0.2s var(--ease-decel),
+    background-color 0.2s var(--ease-decel);
+}
+.menu-popover {
+  background: var(--color-popover);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+}
+
+/* 工作画布：右上角一簇极淡地质等高线（每视口只保留这一种纹样） */
+.grid-bg {
+  position: relative;
+  background-color: var(--color-bg);
+  background-image: url("/contours/contour-rt-dark.svg");
+  background-repeat: no-repeat;
+  background-position: right -140px top -110px;
+  background-size: 600px 600px;
+}
+:root[data-theme="light"] .grid-bg {
+  background-image: url("/contours/contour-rt-light.svg");
+}
+/* 登录页 / 品牌面板：左下角等高线簇 */
+.ef-contour-lb {
+  background-image: url("/contours/contour-lb-dark.svg");
+  background-repeat: no-repeat;
+  background-position: left -160px bottom -140px;
+  background-size: 720px 720px;
+}
+:root[data-theme="light"] .ef-contour-lb {
+  background-image: url("/contours/contour-lb-light.svg");
+}
+
+/* 自定义滚动条：细直线，方角 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 0;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 数字：Saira 112% 宽体 + 等宽数字 */
+.tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-family: var(--font-sans);
+  font-stretch: var(--ef-wide);
 }
 
 /* ============================================================
-   白天模式 token 覆盖（切换 data-theme 即时生效）
+   终末地式工具类
+   ============================================================ */
+/* 眉标：// 前缀、全大写、125% 宽体、+0.14em 字距 */
+.ef-eyebrow {
+  font-family: var(--font-sans);
+  font-stretch: var(--ef-wider);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+/* 字标：S.V.R.D. */
+.ef-wordmark {
+  font-family: var(--font-sans);
+  font-stretch: var(--ef-wider);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+/* 1:1:4 印刷三色对位条 */
+.ef-tricolor {
+  display: flex;
+  height: 3px;
+  width: 100%;
+}
+.ef-tricolor > i {
+  display: block;
+  height: 100%;
+}
+.ef-tricolor > i:nth-child(1) {
+  flex: 1;
+  background: var(--color-tri-magenta);
+}
+.ef-tricolor > i:nth-child(2) {
+  flex: 1;
+  background: var(--color-accent);
+}
+.ef-tricolor > i:nth-child(3) {
+  flex: 4;
+  background: var(--color-tri-mint);
+}
+/* 容器边界内齐平的 -45deg 微斜纹（深炭顶栏 / 返回键） */
+.ef-stripe {
+  position: relative;
+  isolation: isolate;
+}
+.ef-stripe::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.045) 0,
+    rgba(255, 255, 255, 0.045) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+}
+/* 未读 / 状态菱形 */
+.ef-diamond {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--color-accent);
+}
+/* 纯圆工具键 */
+.ef-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: inherit;
+  background: transparent;
+  transition:
+    border-color 0.2s var(--ease-decel),
+    color 0.2s var(--ease-decel),
+    background-color 0.2s var(--ease-decel),
+    transform 0.16s var(--ease-snap);
+}
+.ef-icon-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.ef-icon-btn:active {
+  transform: scale(0.94);
+}
+.ef-icon-btn--close:hover svg {
+  transform: rotate(90deg);
+}
+.ef-icon-btn svg {
+  transition: transform 0.25s var(--ease-decel);
+}
+
+/* 变形主按钮：2px → 6px，左侧竖条悬停变形为右向三角 */
+.svrd-btn {
+  --bar: var(--color-accent);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.35rem 0.65rem 1.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.18);
+  transition:
+    background-color 0.2s var(--ease-decel),
+    border-color 0.2s var(--ease-decel),
+    border-radius 0.2s var(--ease-decel),
+    color 0.2s var(--ease-decel),
+    transform 0.16s var(--ease-snap);
+}
+.svrd-btn::before {
+  content: "";
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  width: 0.5rem;
+  height: 1.05rem;
+  background: var(--bar);
+  transform: translateY(-50%);
+  clip-path: polygon(0 0, 32% 0, 32% 100%, 0 100%);
+  transition:
+    clip-path 0.2s var(--ease-decel),
+    transform 0.2s var(--ease-decel);
+}
+.svrd-btn:hover {
+  border-radius: 6px;
+}
+.svrd-btn:hover::before {
+  clip-path: polygon(0 16%, 100% 50%, 0 84%, 0 84%);
+  transform: translateY(-50%) translateX(0.22rem);
+}
+.svrd-btn:active {
+  transform: scale(0.988);
+}
+.svrd-btn:disabled {
+  background-color: #888 !important;
+  color: #d4d4d4 !important;
+  border-color: transparent !important;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
+}
+.svrd-btn:disabled::before {
+  background: #666;
+}
+.svrd-btn--yellow {
+  background-color: var(--yellow-cta);
+  color: var(--on-yellow);
+  border-color: transparent;
+  --bar: var(--on-yellow);
+}
+.svrd-btn--yellow:hover {
+  background-color: var(--yellow-hover);
+}
+.svrd-btn--yellow:active {
+  background-color: var(--yellow-pressed);
+}
+.svrd-btn--dark {
+  background-color: #383838;
+  color: #ffffff;
+  --bar: var(--color-accent);
+}
+.svrd-btn--dark:hover {
+  background-color: #484848;
+}
+.svrd-btn--dark:active {
+  background-color: #282828;
+}
+.svrd-btn--danger {
+  background-color: transparent;
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  --bar: var(--color-danger);
+}
+.svrd-btn--danger:hover {
+  background-color: color-mix(in srgb, var(--color-danger) 12%, transparent);
+}
+
+/* 输入框：统一 4px 微圆角与聚焦锁边 */
+.svrd-input {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  transition: border-color 0.2s var(--ease-decel);
+}
+.svrd-input:focus,
+.svrd-input:focus-within {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+/* 双环胶囊确认键（紧凑，≤248px） */
+.ef-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: fit-content;
+  min-width: 9.25rem;
+  max-width: 15.5rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--color-content);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s var(--ease-snap),
+    color 0.16s var(--ease-snap),
+    border-color 0.16s var(--ease-snap);
+}
+.ef-pill::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  pointer-events: none;
+  transition: border-color 0.16s var(--ease-snap);
+}
+.ef-pill:hover {
+  background: var(--yellow-cta);
+  color: var(--on-yellow);
+  border-color: transparent;
+}
+.ef-pill:hover::after {
+  border-color: var(--color-accent);
+}
+.ef-pill:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* 旧代码中的强调渐变（from-accent → accent-2）现为纯信号黄：文字必须用深炭 */
+.from-accent.to-accent-2,
+.from-accent-2.to-accent,
+.bg-accent.text-white,
+.text-white.from-accent,
+.text-white.from-accent-2 {
+  color: var(--on-yellow) !important;
+  box-shadow: none;
+}
+.from-accent.to-accent-2 *,
+.from-accent-2.to-accent * {
+  color: inherit;
+}
+
+/* ============================================================
+   白天混凝土极性（切换 data-theme 即时生效）
    ============================================================ */
 :root[data-theme="light"] {
-  --color-bg: #e9eef5;
-  --color-surface: rgba(255, 255, 255, 0.62);
-  --color-surface-2: rgba(255, 255, 255, 0.7);
-  --color-surface-3: rgba(255, 255, 255, 0.78);
-  --color-border-subtle: rgba(15, 23, 42, 0.08);
-  --color-border-strong: rgba(15, 23, 42, 0.16);
-  --color-content: #1a2230;
-  --color-content-dim: #51607a;
-  --color-content-faint: #8b97a8;
-  --color-accent-soft: rgba(0, 150, 199, 0.14);
+  --color-bg: #f2f2f2;
+  --color-surface: #ffffff;
+  --color-surface-2: #fafafa;
+  --color-surface-3: #e6e6e6;
   --color-popover: #ffffff;
+  --color-border-subtle: rgba(25, 25, 25, 0.1);
+  --color-border-strong: rgba(25, 25, 25, 0.28);
+  --color-content: #191919;
+  --color-content-dim: #5e5e5e;
+  --color-content-faint: #6b6b6b;
+  --color-accent-soft: rgba(242, 226, 0, 0.22);
+  /* 语义色在浅底取校准墨色，保证 ≥ 4.5:1 */
+  --color-success: #3b6600;
+  --color-warning: #6e5600;
+  --color-danger: #b42327;
+}
+:root[data-theme="light"] .ef-pill {
+  border-color: rgba(25, 25, 25, 0.22);
+  color: #191919;
+}
+:root[data-theme="light"] .ef-pill::after {
+  border-color: rgba(25, 25, 25, 0.28);
+}
+/* 浅底强调文字：经 WCAG AA 校准的深赭墨色 */
+:root[data-theme="light"] .text-accent,
+:root[data-theme="light"] .text-accent-2 {
+  color: #6e5600;
+}
+/* 浅底下的白色半透明填充 → 深色细墨填充 */
+:root[data-theme="light"] .bg-white\/5,
+:root[data-theme="light"] .hover\:bg-white\/5:hover {
+  background-color: rgba(25, 25, 25, 0.04);
+}
+:root[data-theme="light"] .bg-white\/10,
+:root[data-theme="light"] .hover\:bg-white\/10:hover {
+  background-color: rgba(25, 25, 25, 0.07);
+}
+:root[data-theme="light"] .bg-white\/15 {
+  background-color: rgba(25, 25, 25, 0.12);
+}
+:root[data-theme="light"] .svrd-btn--dark {
+  background-color: #ffffff;
+  color: #191919;
+  border-color: rgba(25, 25, 25, 0.18);
+  --bar: #191919;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.15);
+}
+:root[data-theme="light"] .svrd-btn--dark:hover {
+  background-color: #f0f0f0;
+}
+:root[data-theme="light"] .svrd-btn--dark::before {
+  background: #6e5600;
+}
+:root[data-theme="light"] .menu-popover {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+}
+
+/* 减少动态效果：内容立即可见 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ============================================================
@@ -220,17 +579,44 @@ textarea,
   filter: drop-shadow(0 0 10px rgba(248, 81, 73, 0.85)) hue-rotate(-12deg) saturate(1.3);
 }
 
+/* 漫画风格气泡：白底黑描边 + 右下角朝鲸鱼的尾巴 */
 .pet-bubble {
   position: absolute;
   bottom: 158px;
   left: 50%;
   transform: translateX(-50%);
   width: 184px;
-  padding: 10px 12px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--color-content);
-  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #1a1f26;
+  background: #ffffff;
+  border: 2.5px solid #14181f;
+  border-radius: 16px;
+  box-shadow: 3px 4px 0 rgba(10, 14, 20, 0.45);
+  z-index: 2;
+}
+/* 气泡尾巴（朝右下指向鲸鱼） */
+.pet-bubble::after {
+  content: "";
+  position: absolute;
+  right: 22px;
+  bottom: -12px;
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
+  border-right: 2.5px solid #14181f;
+  border-bottom: 2.5px solid #14181f;
+  transform: rotate(45deg);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.pet-bubble .pet-main {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pet-bubble .pet-main b {
+  font-size: 15px;
+  color: #0c1117;
 }
 .pet-row {
   display: flex;
@@ -282,4 +668,39 @@ textarea,
 .pet-ctx-item:hover {
   background: var(--color-danger);
   color: #fff;
+}
+
+/* ===== 认证成功气泡：半透明，5 秒内缓慢消失 ===== */
+@keyframes authBubbleOut {
+  0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+  5% { opacity: 1; transform: translateY(0) scale(1); }
+  35% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.985); }
+}
+.auth-bubble {
+  position: relative;
+  min-width: 280px;
+  padding: 18px 28px 16px;
+  text-align: center;
+  border-radius: 18px;
+  background: rgba(16, 22, 32, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  animation: authBubbleOut 5s ease-out forwards;
+  will-change: opacity, transform;
+}
+.auth-bubble-l1 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #c9b6ff;
+}
+.auth-bubble-l2 {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.92);
 }

@@ -240,7 +240,7 @@ export default function App() {
                 </span>
               )}
             </div>
-            <h2 className="text-lg font-semibold text-content mt-2">PRTS 更新可用</h2>
+            <h2 className="text-lg font-semibold text-content mt-2">SVRD 更新可用</h2>
             {update.pubDate && (
               <div className="text-xs text-content-faint mt-1">发布于 {update.pubDate}</div>
             )}

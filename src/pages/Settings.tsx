@@ -110,10 +110,10 @@ export function SettingsPage() {
         </div>
         <p className="text-content-faint text-xs mt-3 leading-relaxed">
           在头像下拉菜单开启「AI 分析」后，软件会基于当前网络数据进行分析。填入 Key
-          时从本机直接调用 DeepSeek 生成诊断；未填则使用本地规则分析。Key 仅保存在本机，不会上传到 PRTS 服务器。
+          时从本机直接调用 DeepSeek 生成诊断；未填则使用本地规则分析。Key 仅保存在本机，不会上传到 SVRD 服务器。
         </p>
 
-        {/* 余额查询（PRTS 启动自动查询一次，这里可手动刷新） */}
+        {/* 余额查询（SVRD 启动自动查询一次，这里可手动刷新） */}
         <div className="mt-4 pt-4 border-t border-border-subtle/40">
           <div className="flex items-center justify-between mb-3">
             <span className="text-content-faint text-xs">DeepSeek 余额（启动自动查询）</span>
@@ -170,7 +170,7 @@ export function SettingsPage() {
             <div>
               <div className="text-sm text-content">开机自动运行</div>
               <div className="text-xs text-content-faint mt-0.5">
-                登录 Windows 后自动启动 PRTS（后台驻留，关闭窗口最小化到托盘）
+                登录 Windows 后自动启动 SVRD（后台驻留，关闭窗口最小化到托盘）
               </div>
             </div>
           </div>
