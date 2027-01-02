@@ -1,13 +1,13 @@
 {
-  "version": "3.0.12",
-  "notes": "PRTS 3.0.12：桌宠启动位置自动适配任务栏，不再被遮挡；桌宠点击气泡改为漫画风格，直接显示余额；其他体验修复与稳定性改进。",
+  "version": "3.1.1",
+  "notes": "PRTS 3.1.1：修复工具页来回切换时的短暂未响应；其他体验修复与稳定性改进。",
   "pubDate": "2027-01-02T00:00:00Z",
-  "installerUrl": "https://survoid.top/prts-web/PRTS_Setup_v3.0.12.exe",
-  "sha256": "bf8ef4debcf29fad11e5ae41bd0862f9df64fc0f888863192d8525dd34815586",
+  "installerUrl": "https://survoid.top/prts-web/PRTS_Setup_v3.1.1.exe",
+  "sha256": "80fa573fcf2ad1ae72d0783b6071d1e3992d4ea1a42f6b5eb50e8f02567b88e8",
   "mirrors": [
     {
       "name": "GitHub",
-      "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.0.12/PRTS_Setup_v3.0.12.exe"
+      "url": "https://github.com/GreaterLG70/PRTS/releases/download/v3.1.1/PRTS_Setup_v3.1.1.exe"
     }
   ],
   "mandatory": false
